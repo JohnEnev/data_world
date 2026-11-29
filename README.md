@@ -1,0 +1,135 @@
+# DataWorld Hybrid
+
+**Generative Isometric SimCity for Real-World Data — Powered by ClickHouse (11.2B rows), F13 Espresso Semantic SVGs, and Tavily Web Context.**
+
+DataWorld Hybrid turns live open-source telemetry from ClickHouse's 11.2-billion-row `github.events` table into an interactive, living isometric city. Instead of asking an image model to hallucinate numbers onto a flat raster bitmap, DataWorld composes **data-exact proportions, animated contributor highways, time-travel physics, and outage blast-radius simulations** from single-object **F13 Espresso** semantic vector landmarks paired with pixel-aligned `photo: true` 3D renders.
+
+---
+
+## Key Capabilities
+
+1. **Two Root Worlds + 3-Level Rabbit-Hole Exploration**
+   - **AI Ecosystem (`ai-ecosystem`):** PyTorch, Hugging Face, vLLM, llama.cpp, TensorFlow, LangChain — drill down into **Hugging Face** (`transformers`, `diffusers`, `datasets`, `tokenizers`, `accelerate`, `peft`) or **Inference Stack** (`pytorch`, `vllm`, `llama.cpp`, `ollama`, `sglang`, `triton`).
+   - **Database Kingdom (`database-ecosystem`):** ClickHouse, DuckDB, Supabase, PostgreSQL, Redis, Apache Kafka — switch worlds in one click from the top bar.
+   - **Level-3 Espresso Deep-Dive:** Generate sanitized, data-grounded **Espresso Line Charts** and **Contributor Ecosystem Flowcharts** on demand from real ClickHouse metrics, with fullscreen inspection and SVG download.
+   - **Live Custom Repo Injection:** Type any `owner/repo` into the top bar to query ClickHouse live, discover shared contributors against the active world, and drop a new tower onto the isometric grid.
+
+2. **F13 Espresso Semantic SVG Compiler & 2D↔3D X-Ray (`photo: true`)**
+   - Espresso generates single-object isometric landmarks (`1024×688` SVG + pixel-aligned transparent RGBA PNG) containing semantic XML comments (`<!--window-->`, `<!--light strip-->`, `<!--colorful panel-->`, `<!--glass facade-->`, `<!--rooftop-->`, `<!--base plinth-->`, `<!--castle wall-->`, `<!--torch-->`, `<!--flag-->`).
+   - `svg_compiler.py` preserves those XML comments via `ET.TreeBuilder(insert_comments=True)`, strips unsafe XSS vectors (`<script>`, `on*`, `<foreignObject>`, external/JS URLs), namespaces IDs to prevent inline DOM collisions, and tags each component 1:1 with `data-semantic-part` and CSS role classes (`dw-glow`, `dw-accent`, `dw-roof`, `dw-facade`, `dw-base`).
+   - **2D Vector ↔ 3D Photo X-Ray Slider:** Cross-fades every landmark simultaneously between live vector DOM and its pixel-aligned 3D render.
+   - **Live Activity Pulse & Semantic Spotlight:** Pulses `dw-glow` windows/torches at a frequency proportional to ClickHouse activity, tints `dw-accent` panels/flags by complete-month momentum, and spotlights individual semantic parts in one click.
+
+3. **Two Visual Metaphors (Preserving Full State)**
+   - Flip instantly between **Modern Tech City** and **Medieval Kingdom** (12 distinct single-object Espresso landmarks, 6 per theme) while preserving selected repo, ClickHouse telemetry, contributor roads, time-travel position, and breadcrumbs.
+
+4. **24-Month Time-Travel Scrub Bar (`Jun 2024 → May 2026`)**
+   - Play/Pause or scrub across 24 complete months of ClickHouse `github.events` history at **0 ms client latency**. Every tower physically grows/shrinks smoothly, updates its monthly event badge and window pulse rate, and tracks the active month on the Inspector sparkline.
+
+5. **⚡ Butterfly / Shock Mode ("Simulate Outage")**
+   - Toggle any tower offline to black out its semantic `dw-glow` SVG windows live in the DOM, turn connected ClickHouse shared-contributor roads into crimson/amber alert corridors, highlight every impacted neighbor (`⚠ N devs`), and compute a live **Shock Blast Radius Card** (`% of scene activity offline` + `shared contributors disrupted`).
+
+6. **ClickHouse Transparency & Web Context (Tavily)**
+   - Collapsible bottom **ClickHouse SQL Console** showing exact SQL, server-side **ClickHouse Engine time** (`statistics.elapsed`), rows scanned (`statistics.rows_read`), and one-click SQL copy.
+   - **Context from the Web (Tavily)** fetches clean, HTML-stripped, 2–3 bullet engineering milestone summaries anchored to the repository's ClickHouse peak and latest complete month.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    CH["ClickHouse Playground\n(github.events · 11.2B rows)"] -->|"Primary-index SQL\n(event_type, repo_name, date)"| BE["Python 3.13 Server\n(server.py · stdlib only)"]
+    ES["F13 Espresso API\n(12 photo:true landmarks +\nLevel-3 line charts & flowcharts)"] -->|"SVG + aligned RGBA PNG"| COMP["Semantic SVG Compiler\n(svg_compiler.py)"]
+    COMP -->|"Sanitized 1:1 semantic DOM\n(dw-glow, dw-accent, dw-roof)"| BE
+    TV["Tavily Search API\n(Web Context)"] -->|"HTML-cleaned milestone bullets"| BE
+    BE <-->|"WAL cache + asset files"| DB["SQLite cache.db\n+ assets/*.svg, *.png"]
+    BE -->|"JSON APIs + Static ES Modules"| UI["Isometric Web UI\n(index.html · styles.css · app.js)"]
+```
+
+### ClickHouse Query Optimization (`clickhouse_client.py`)
+- `github.events` uses sorting key `(event_type, repo_name, toDate(created_at))`. Every query filters on `event_type IN ('WatchEvent', 'PullRequestEvent', 'PushEvent', 'IssuesEvent', 'ForkEvent', 'ReleaseEvent')` AND `repo_name IN (...)` so ClickHouse hits its primary index in **tens of milliseconds**.
+- All time windows clamp to complete ingestion months (`2024-06-01` through `2026-05-31`, with 90-day momentum comparing `Mar–May 2026` vs `Dec 2025–Feb 2026`) so partial ingestion tails never distort growth metrics.
+- Automatically merges `ggerganov/llama.cpp` → `ggml-org/llama.cpp` in SQL for continuous history across the organization rename, and validates custom user repos against `^[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,100}$`.
+
+---
+
+## Tech Stack (Zero Dependencies)
+
+- **Backend:** Pure Python 3.13 stdlib (`http.server.ThreadingHTTPServer`, `concurrent.futures`, `sqlite3`, `urllib.request`, `xml.etree.ElementTree`, `json`). **Zero `pip install` required.**
+- **Frontend:** Vanilla HTML5, modern CSS custom properties/animations, and ES-module JavaScript (`static/index.html`, `static/styles.css`, `static/app.js`). **Zero `npm install` or build step required.**
+- **Storage:** Local SQLite WAL cache (`cache.db`), generated SVG/PNG assets (`assets/`), and captured offline fallback snapshot (`fallback_data.json`).
+
+---
+
+## HTTP API Reference
+
+| Method & Route | Description |
+| :--- | :--- |
+| `GET /` | Serves the DataWorld interactive web application |
+| `GET /api/health` | Server health, ClickHouse target, cached landmark counts (`city` / `medieval`), API key status |
+| `GET /api/scenes` | Lists all worlds, child neighborhoods (`root_worlds`, `scenes`), and themes |
+| `GET /api/scene/<scene_id>?theme=city\|medieval` | Returns ClickHouse metrics, shared-contributor roads, 24-month `monthly_totals` for Time-Travel, compiled semantic SVG landmarks + aligned PNG URLs, and SQL telemetry |
+| `GET /api/entity/<owner>/<repo>/history` | 24-month ClickHouse activity history (`Jun 2024 – May 2026`) + SQL & engine timing |
+| `POST /api/entity/custom` | Queries ClickHouse live for any custom GitHub `owner/repo` and its shared-contributor roads against the active scene |
+| `POST /api/tavily/explain` | Fetches Tavily milestone bullets + clickable citations anchored to ClickHouse peak/latest months |
+| `POST /api/espresso/visual` | Generates/serves Level-3 Espresso **line chart** or **ecosystem flowchart** SVG |
+| `POST /api/espresso/landmark` | Generates a single `photo: true` Espresso landmark on demand |
+| `GET /assets/<file>` | Serves cached Espresso `.svg` and `.png` assets |
+
+---
+
+## Setup, Prewarm & Run
+
+### 1. Environment Variables
+Create `.env` in the repository root (`/Users/johnadmin/ai_projects/berlin_hackathon/.env`):
+
+```env
+ESPRESSO_API_KEY=your_f13_espresso_key
+TAVILY_API_KEY=your_tavily_key
+
+# Optional overrides (defaults to public ClickHouse Playground github.events)
+CLICKHOUSE_URL=https://sql-clickhouse.clickhouse.com
+CLICKHOUSE_USER=demo
+CLICKHOUSE_PASSWORD=
+CLICKHOUSE_DATABASE=default
+```
+
+### 2. Prewarm ClickHouse & F13 Espresso Assets
+Prewarms all 4 scenes (`ai-ecosystem`, `huggingface`, `inference-stack`, `database-ecosystem`), 24-month histories for all 20 unique repos, all 12 `photo: true` Espresso landmarks (paced 1.5s apart to respect 2 req/s limits), and 2 Level-3 Espresso visuals:
+
+```bash
+cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
+python3 prewarm.py --update-fallback
+```
+
+Helpful flags:
+- `python3 prewarm.py --skip-espresso --skip-charts --update-fallback` — refresh ClickHouse caches only
+- `python3 prewarm.py --skip-clickhouse --skip-charts` — generate/verify Espresso landmarks only
+- `python3 prewarm.py --force` — regenerate ignoring existing SQLite cache
+
+### 3. Run the Server
+```bash
+cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
+python3 server.py
+# Listening on http://127.0.0.1:8001 (override with PORT=8002 HOST=0.0.0.0)
+```
+
+### 4. Run Offline Verification Tests
+Runs the full local unit + in-memory HTTP test suite (semantic SVG compiler, XSS sanitization, 1:1 DOM parity, legacy SQLite schema migration, ClickHouse SQL builder, Database Kingdom, Time-Travel `monthly_totals`, Tavily HTML/filler cleaning, and all HTTP routes) with **zero external network calls**:
+
+```bash
+cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
+python3 -m py_compile *.py
+DATAWORLD_QUIET=1 python3 -W default test_local.py
+node --check static/app.js
+```
+
+---
+
+## Keyboard Shortcuts
+
+- `Esc` — Close modal or deselect current tower
+- `M` — Toggle **Modern Tech City** ↔ **Medieval Kingdom**
+- `D` — Toggle **Day** ↔ **Night Telemetry** mode
+- `I` — Collapse / expand the right Inspector Drawer (full-screen projector mode)

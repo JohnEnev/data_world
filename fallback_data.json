@@ -1,0 +1,874 @@
+{
+  "generated_at": "2026-11-29T12:26:47.679388+00:00",
+  "note": "Real ClickHouse github.events snapshot captured by prewarm.py",
+  "repos": {
+    "pytorch/pytorch": {
+      "total_events": 137530,
+      "stars": 4496,
+      "prs": 42529,
+      "pushes": 77125,
+      "issues": 11853,
+      "forks": 1524,
+      "releases": 3,
+      "unique_actors": 7497,
+      "recent_90d": 30973,
+      "prior_90d": 36945,
+      "growth_ratio": -0.162
+    },
+    "huggingface/transformers": {
+      "total_events": 20938,
+      "stars": 7064,
+      "prs": 3441,
+      "pushes": 6981,
+      "issues": 1584,
+      "forks": 1850,
+      "releases": 18,
+      "unique_actors": 9661,
+      "recent_90d": 2887,
+      "prior_90d": 4726,
+      "growth_ratio": -0.389
+    },
+    "vllm-project/vllm": {
+      "total_events": 49123,
+      "stars": 12423,
+      "prs": 18715,
+      "pushes": 6741,
+      "issues": 8114,
+      "forks": 3114,
+      "releases": 16,
+      "unique_actors": 17788,
+      "recent_90d": 8788,
+      "prior_90d": 14135,
+      "growth_ratio": -0.378
+    },
+    "ggml-org/llama.cpp": {
+      "total_events": 23716,
+      "stars": 10480,
+      "prs": 4435,
+      "pushes": 2836,
+      "issues": 3139,
+      "forks": 1907,
+      "releases": 919,
+      "unique_actors": 13303,
+      "recent_90d": 5636,
+      "prior_90d": 6090,
+      "growth_ratio": -0.075
+    },
+    "tensorflow/tensorflow": {
+      "total_events": 53713,
+      "stars": 3035,
+      "prs": 14893,
+      "pushes": 33043,
+      "issues": 1808,
+      "forks": 933,
+      "releases": 1,
+      "unique_actors": 4108,
+      "recent_90d": 11828,
+      "prior_90d": 12497,
+      "growth_ratio": -0.054
+    },
+    "langchain-ai/langchain": {
+      "total_events": 25132,
+      "stars": 11330,
+      "prs": 7122,
+      "pushes": 3091,
+      "issues": 1614,
+      "forks": 1876,
+      "releases": 99,
+      "unique_actors": 13579,
+      "recent_90d": 4875,
+      "prior_90d": 6937,
+      "growth_ratio": -0.297
+    },
+    "huggingface/diffusers": {
+      "total_events": 6339,
+      "stars": 2002,
+      "prs": 1193,
+      "pushes": 2178,
+      "issues": 554,
+      "forks": 408,
+      "releases": 4,
+      "unique_actors": 2671,
+      "recent_90d": 966,
+      "prior_90d": 1390,
+      "growth_ratio": -0.305
+    },
+    "huggingface/datasets": {
+      "total_events": 1237,
+      "stars": 631,
+      "prs": 169,
+      "pushes": 174,
+      "issues": 116,
+      "forks": 141,
+      "releases": 6,
+      "unique_actors": 869,
+      "recent_90d": 167,
+      "prior_90d": 274,
+      "growth_ratio": -0.391
+    },
+    "huggingface/tokenizers": {
+      "total_events": 900,
+      "stars": 430,
+      "prs": 88,
+      "pushes": 227,
+      "issues": 52,
+      "forks": 98,
+      "releases": 5,
+      "unique_actors": 580,
+      "recent_90d": 223,
+      "prior_90d": 157,
+      "growth_ratio": 0.42
+    },
+    "huggingface/accelerate": {
+      "total_events": 1063,
+      "stars": 414,
+      "prs": 187,
+      "pushes": 184,
+      "issues": 159,
+      "forks": 115,
+      "releases": 4,
+      "unique_actors": 623,
+      "recent_90d": 121,
+      "prior_90d": 177,
+      "growth_ratio": -0.316
+    },
+    "huggingface/peft": {
+      "total_events": 1980,
+      "stars": 1167,
+      "prs": 306,
+      "pushes": 190,
+      "issues": 141,
+      "forks": 174,
+      "releases": 2,
+      "unique_actors": 1402,
+      "recent_90d": 194,
+      "prior_90d": 382,
+      "growth_ratio": -0.492
+    },
+    "ollama/ollama": {
+      "total_events": 20302,
+      "stars": 13333,
+      "prs": 1083,
+      "pushes": 1546,
+      "issues": 2673,
+      "forks": 1634,
+      "releases": 33,
+      "unique_actors": 15895,
+      "recent_90d": 2804,
+      "prior_90d": 4598,
+      "growth_ratio": -0.39
+    },
+    "sgl-project/sglang": {
+      "total_events": 39241,
+      "stars": 5364,
+      "prs": 13796,
+      "pushes": 14599,
+      "issues": 4161,
+      "forks": 1307,
+      "releases": 14,
+      "unique_actors": 7780,
+      "recent_90d": 9054,
+      "prior_90d": 12671,
+      "growth_ratio": -0.285
+    },
+    "triton-lang/triton": {
+      "total_events": 7846,
+      "stars": 1552,
+      "prs": 2111,
+      "pushes": 3597,
+      "issues": 286,
+      "forks": 297,
+      "releases": 3,
+      "unique_actors": 2088,
+      "recent_90d": 1116,
+      "prior_90d": 1702,
+      "growth_ratio": -0.344
+    },
+    "ClickHouse/ClickHouse": {
+      "total_events": 49974,
+      "stars": 2829,
+      "prs": 19518,
+      "pushes": 22169,
+      "issues": 4963,
+      "forks": 452,
+      "releases": 43,
+      "unique_actors": 4029,
+      "recent_90d": 11405,
+      "prior_90d": 16603,
+      "growth_ratio": -0.313
+    },
+    "duckdb/duckdb": {
+      "total_events": 8349,
+      "stars": 3523,
+      "prs": 2176,
+      "pushes": 1254,
+      "issues": 1070,
+      "forks": 326,
+      "releases": 0,
+      "unique_actors": 4162,
+      "recent_90d": 1311,
+      "prior_90d": 2001,
+      "growth_ratio": -0.345
+    },
+    "supabase/supabase": {
+      "total_events": 25855,
+      "stars": 7996,
+      "prs": 4038,
+      "pushes": 10534,
+      "issues": 1764,
+      "forks": 1520,
+      "releases": 3,
+      "unique_actors": 10089,
+      "recent_90d": 5253,
+      "prior_90d": 6458,
+      "growth_ratio": -0.187
+    },
+    "postgres/postgres": {
+      "total_events": 4138,
+      "stars": 1431,
+      "prs": 30,
+      "pushes": 2383,
+      "issues": 0,
+      "forks": 294,
+      "releases": 0,
+      "unique_actors": 1692,
+      "recent_90d": 779,
+      "prior_90d": 994,
+      "growth_ratio": -0.216
+    },
+    "redis/redis": {
+      "total_events": 3588,
+      "stars": 2334,
+      "prs": 468,
+      "pushes": 252,
+      "issues": 164,
+      "forks": 358,
+      "releases": 12,
+      "unique_actors": 2804,
+      "recent_90d": 480,
+      "prior_90d": 861,
+      "growth_ratio": -0.443
+    },
+    "apache/kafka": {
+      "total_events": 6069,
+      "stars": 1169,
+      "prs": 3105,
+      "pushes": 1385,
+      "issues": 0,
+      "forks": 410,
+      "releases": 0,
+      "unique_actors": 1694,
+      "recent_90d": 1168,
+      "prior_90d": 1635,
+      "growth_ratio": -0.286
+    }
+  },
+  "roads": {
+    "ai-ecosystem": [
+      {
+        "source": "pytorch/pytorch",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 160,
+        "top_actors": [
+          "ZhiweiYan-96",
+          "kiersten-stokes",
+          "xw285cornell",
+          "hardikkgupta",
+          "windsonsea"
+        ]
+      },
+      {
+        "source": "huggingface/transformers",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 136,
+        "top_actors": [
+          "mango766",
+          "akowalsk",
+          "JesesePU",
+          "xin3he",
+          "zucchini-nlp"
+        ]
+      },
+      {
+        "source": "huggingface/transformers",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 93,
+        "top_actors": [
+          "JesesePU",
+          "matisaar",
+          "raviteja-ganta",
+          "bvantuan",
+          "ydshieh"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 56,
+        "top_actors": [
+          "tech112233445566",
+          "janbernloehr",
+          "lucaspirola",
+          "impacterai",
+          "jagmarques"
+        ]
+      },
+      {
+        "source": "pytorch/pytorch",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 42,
+        "top_actors": [
+          "KAVYANSHTYAGI",
+          "Copilot",
+          "ssam18",
+          "benediktjohannes",
+          "orbisai0security"
+        ]
+      },
+      {
+        "source": "langchain-ai/langchain",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 39,
+        "top_actors": [
+          "NiuBlibing",
+          "MengAiDev",
+          "NIK-TIGER-BILL",
+          "Copilot",
+          "mdgolammafuz"
+        ]
+      },
+      {
+        "source": "huggingface/transformers",
+        "target": "langchain-ai/langchain",
+        "shared_contributors": 36,
+        "top_actors": [
+          "Krish0909",
+          "arpon-kapuria",
+          "hqkqn32",
+          "MengAiDev",
+          "zhanluxianshen"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "huggingface/transformers",
+        "shared_contributors": 25,
+        "top_actors": [
+          "croviatrust",
+          "kallewoof",
+          "JesesePU",
+          "majiayu000",
+          "Edge-Seven"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 17,
+        "top_actors": [
+          "impacterai",
+          "winstonma",
+          "JesesePU",
+          "Redempt1onzzZZ",
+          "majiayu000"
+        ]
+      },
+      {
+        "source": "langchain-ai/langchain",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 17,
+        "top_actors": [
+          "Copilot",
+          "Username46786",
+          "jeis4wpi",
+          "yashwantbezawada",
+          "dumko2001"
+        ]
+      },
+      {
+        "source": "tensorflow/tensorflow",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 14,
+        "top_actors": [
+          "VedantMadane",
+          "SilentTester73",
+          "impacterai",
+          "JesesePU",
+          "mvanhorn"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "langchain-ai/langchain",
+        "shared_contributors": 12,
+        "top_actors": [
+          "majiayu000",
+          "mvanhorn",
+          "Edge-Seven",
+          "ssam18",
+          "yurekami"
+        ]
+      },
+      {
+        "source": "huggingface/transformers",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 11,
+        "top_actors": [
+          "JesesePU",
+          "MengAiDev",
+          "CodersAcademy006",
+          "jameslovespancakes",
+          "Aaraviitkgp"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 9,
+        "top_actors": [
+          "impacterai",
+          "JesesePU",
+          "raphael10-collab",
+          "orbisai0security",
+          "mvanhorn"
+        ]
+      },
+      {
+        "source": "langchain-ai/langchain",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 9,
+        "top_actors": [
+          "MengAiDev",
+          "Copilot",
+          "yashwantbezawada",
+          "biplavbarua",
+          "bodhisilberling"
+        ]
+      }
+    ],
+    "huggingface": [
+      {
+        "source": "huggingface/diffusers",
+        "target": "huggingface/transformers",
+        "shared_contributors": 56,
+        "top_actors": [
+          "sayakpaul",
+          "stevhliu",
+          "SunMarc",
+          "hfgithubapps",
+          "Wauplin"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/transformers",
+        "shared_contributors": 40,
+        "top_actors": [
+          "S1ro1",
+          "SunMarc",
+          "IlyasMoutawwakil",
+          "pcuenca",
+          "cyyever"
+        ]
+      },
+      {
+        "source": "huggingface/peft",
+        "target": "huggingface/transformers",
+        "shared_contributors": 25,
+        "top_actors": [
+          "BenjaminBossan",
+          "githubnemo",
+          "jiosephlee",
+          "gapsong",
+          "MengAiDev"
+        ]
+      },
+      {
+        "source": "huggingface/datasets",
+        "target": "huggingface/transformers",
+        "shared_contributors": 21,
+        "top_actors": [
+          "lhoestq",
+          "albertvillanova",
+          "qgallouedec",
+          "Wauplin",
+          "drbh"
+        ]
+      },
+      {
+        "source": "huggingface/diffusers",
+        "target": "huggingface/peft",
+        "shared_contributors": 18,
+        "top_actors": [
+          "Wauplin",
+          "kaixuanliu",
+          "jiqing-feng",
+          "andrewor14",
+          "Anai-Guo"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/diffusers",
+        "shared_contributors": 17,
+        "top_actors": [
+          "SunMarc",
+          "IlyasMoutawwakil",
+          "paulinebm",
+          "rtrompier",
+          "micklexqg"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/peft",
+        "shared_contributors": 16,
+        "top_actors": [
+          "cyyever",
+          "xliu0105",
+          "manitadayon",
+          "yurivict",
+          "impacterai"
+        ]
+      },
+      {
+        "source": "huggingface/tokenizers",
+        "target": "huggingface/transformers",
+        "shared_contributors": 14,
+        "top_actors": [
+          "ArthurZucker",
+          "McPatate",
+          "kashif",
+          "mullerhai",
+          "pavel-esir"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/datasets",
+        "shared_contributors": 8,
+        "top_actors": [
+          "stas00",
+          "impacterai",
+          "JesesePU",
+          "jiqing-feng",
+          "qgallouedec"
+        ]
+      },
+      {
+        "source": "huggingface/datasets",
+        "target": "huggingface/diffusers",
+        "shared_contributors": 6,
+        "top_actors": [
+          "albertvillanova",
+          "qgallouedec",
+          "Wauplin",
+          "s-zx",
+          "jiqing-feng"
+        ]
+      },
+      {
+        "source": "huggingface/datasets",
+        "target": "huggingface/peft",
+        "shared_contributors": 6,
+        "top_actors": [
+          "qgallouedec",
+          "Wauplin",
+          "jiqing-feng",
+          "spartan8806",
+          "impacterai"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 6,
+        "top_actors": [
+          "cyyever",
+          "paulinebm",
+          "rtrompier",
+          "impacterai",
+          "kashif"
+        ]
+      },
+      {
+        "source": "huggingface/diffusers",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 5,
+        "top_actors": [
+          "Wauplin",
+          "paulinebm",
+          "kashif",
+          "rtrompier",
+          "salmanmkc"
+        ]
+      },
+      {
+        "source": "huggingface/peft",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 5,
+        "top_actors": [
+          "impacterai",
+          "cyyever",
+          "Wauplin",
+          "kashif",
+          "salmanmkc"
+        ]
+      },
+      {
+        "source": "huggingface/datasets",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 4,
+        "top_actors": [
+          "Wauplin",
+          "adityasingh2400",
+          "mariosasko",
+          "impacterai"
+        ]
+      }
+    ],
+    "inference-stack": [
+      {
+        "source": "sgl-project/sglang",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 294,
+        "top_actors": [
+          "cboss6",
+          "shadowpa0327",
+          "p12tic",
+          "Siritao",
+          "EduardDurech"
+        ]
+      },
+      {
+        "source": "pytorch/pytorch",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 160,
+        "top_actors": [
+          "ai-easy-cpu",
+          "fxmarty-amd",
+          "HDCharles",
+          "vadimkantorov",
+          "lucasjinreal"
+        ]
+      },
+      {
+        "source": "pytorch/pytorch",
+        "target": "triton-lang/triton",
+        "shared_contributors": 59,
+        "top_actors": [
+          "ghostplant",
+          "danthe3rd",
+          "htyu",
+          "nithinsubbiah",
+          "Lidang-Jiang"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 56,
+        "top_actors": [
+          "janbernloehr",
+          "lucaspirola",
+          "impacterai",
+          "jagmarques",
+          "delta9000"
+        ]
+      },
+      {
+        "source": "pytorch/pytorch",
+        "target": "sgl-project/sglang",
+        "shared_contributors": 49,
+        "top_actors": [
+          "ai-easy-cpu",
+          "fxmarty-amd",
+          "tirthasheshpatel",
+          "saienduri",
+          "johnnynunez"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 42,
+        "top_actors": [
+          "sweihub",
+          "digitamaz",
+          "tjwebb",
+          "JesesePU",
+          "skyloevil"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "ollama/ollama",
+        "shared_contributors": 41,
+        "top_actors": [
+          "chigkim",
+          "wbste",
+          "andyceo",
+          "clubanderson",
+          "kripper"
+        ]
+      },
+      {
+        "source": "triton-lang/triton",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 28,
+        "top_actors": [
+          "cagrikymk",
+          "patrick-toulme",
+          "Lidang-Jiang",
+          "tomasruizt",
+          "atalman"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "sgl-project/sglang",
+        "shared_contributors": 21,
+        "top_actors": [
+          "janbernloehr",
+          "koush",
+          "yeahdongcn",
+          "msharara1998",
+          "RunningLeon"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 17,
+        "top_actors": [
+          "impacterai",
+          "winstonma",
+          "JesesePU",
+          "Redempt1onzzZZ",
+          "hipudding"
+        ]
+      },
+      {
+        "source": "sgl-project/sglang",
+        "target": "triton-lang/triton",
+        "shared_contributors": 12,
+        "top_actors": [
+          "2022tgoel",
+          "brucechanglongxu",
+          "sshleifer",
+          "spaparaju",
+          "princepride"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 12,
+        "top_actors": [
+          "JesesePU",
+          "SkybuckFlying",
+          "ruro",
+          "johnnynunez",
+          "Swagatade"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "sgl-project/sglang",
+        "shared_contributors": 12,
+        "top_actors": [
+          "skyloevil",
+          "carlosqwqqwq",
+          "xhejtman",
+          "openzeka-birol-kuyumcu",
+          "johnnynunez"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "triton-lang/triton",
+        "shared_contributors": 4,
+        "top_actors": [
+          "vince62s",
+          "sealad886",
+          "hipudding",
+          "skyne98"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "triton-lang/triton",
+        "shared_contributors": 1,
+        "top_actors": [
+          "johnnynunez"
+        ]
+      }
+    ],
+    "database-ecosystem": [
+      {
+        "source": "ClickHouse/ClickHouse",
+        "target": "duckdb/duckdb",
+        "shared_contributors": 8,
+        "top_actors": [
+          "xiaohuanlin",
+          "nahomar",
+          "jinhui-lai",
+          "graydonlea",
+          "ruslandoga"
+        ]
+      },
+      {
+        "source": "ClickHouse/ClickHouse",
+        "target": "supabase/supabase",
+        "shared_contributors": 2,
+        "top_actors": [
+          "Copilot",
+          "PurpleSquirrelMedia"
+        ]
+      },
+      {
+        "source": "apache/kafka",
+        "target": "redis/redis",
+        "shared_contributors": 2,
+        "top_actors": [
+          "daguimu",
+          "myhearwillgoon"
+        ]
+      },
+      {
+        "source": "ClickHouse/ClickHouse",
+        "target": "apache/kafka",
+        "shared_contributors": 2,
+        "top_actors": [
+          "yunchipang",
+          "zheguang"
+        ]
+      },
+      {
+        "source": "redis/redis",
+        "target": "supabase/supabase",
+        "shared_contributors": 2,
+        "top_actors": [
+          "impacterai",
+          "veeceey"
+        ]
+      },
+      {
+        "source": "ClickHouse/ClickHouse",
+        "target": "redis/redis",
+        "shared_contributors": 1,
+        "top_actors": [
+          "gagandhakrey"
+        ]
+      },
+      {
+        "source": "apache/kafka",
+        "target": "postgres/postgres",
+        "shared_contributors": 1,
+        "top_actors": [
+          "nookyo"
+        ]
+      }
+    ]
+  }
+}

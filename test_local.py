@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""
+Offline local test suite for DataWorld Hybrid.
+Verifies:
+  1) Semantic SVG Compiler against real F13 Espresso SVG (`experiments/espresso/test5_single_landmark.svg`)
+  2) SVG sanitization (strips <script>, on*, <foreignObject>, javascript:/external hrefs)
+  3) Scene specs, 12 landmark prompts (6 city + 6 medieval), and procedural SVG fallbacks
+  4) ClickHouse SQL builder & repo-name SQL-injection validation
+  5) All HTTP server endpoints (static, assets, scenes, history, custom repo, Tavily, Level-3 visuals)
+     without making any external network calls.
+"""
+
+from __future__ import annotations
+
+import http.client
+import io
+import json
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+DATAWORLD_DIR = Path(__file__).resolve().parent
+HACKATHON_ROOT = DATAWORLD_DIR.parent
+SAMPLE_ESPRESSO_SVG = HACKATHON_ROOT / "experiments" / "espresso" / "test5_single_landmark.svg"
+
+if str(DATAWORLD_DIR) not in sys.path:
+    sys.path.insert(0, str(DATAWORLD_DIR))
+
+from clickhouse_client import ClickHouseClient, validate_repo_name
+from landmarks import LANDMARKS, all_landmark_specs, build_fallback_landmark_svg
+from scenes import SCENES, all_unique_repos, resolve_scene_id
+from server import DataWorldApp, make_handler
+from svg_compiler import compile_svg
+
+
+class TestSemanticSvgCompiler(unittest.TestCase):
+    def test_real_espresso_landmark_semantic_tagging(self) -> None:
+        self.assertTrue(SAMPLE_ESPRESSO_SVG.exists(), f"Missing sample SVG at {SAMPLE_ESPRESSO_SVG}")
+        raw = SAMPLE_ESPRESSO_SVG.read_text(encoding="utf-8")
+        compiled = compile_svg(raw, id_prefix="hero_tower")
+
+        self.assertEqual(compiled["viewBox"], "0 0 1024 688")
+        self.assertGreaterEqual(compiled["path_count"], 100)
+        self.assertGreaterEqual(compiled["part_counts"].get("window", 0), 20)
+        self.assertGreaterEqual(compiled["part_counts"].get("glass facade", 0), 15)
+        self.assertGreaterEqual(compiled["part_counts"].get("colorful panel", 0), 10)
+        self.assertGreaterEqual(compiled["part_counts"].get("base plinth", 0), 2)
+        self.assertGreaterEqual(compiled["part_counts"].get("light strip", 0), 1)
+        self.assertGreater(compiled["role_counts"]["glow"], 20)
+        self.assertGreater(compiled["role_counts"]["accent"], 10)
+        self.assertGreater(compiled["role_counts"]["roof"], 2)
+
+        # Verify compiled output is valid XML with namespaced IDs and 1:1 semantic attributes
+        root = ET.fromstring(compiled["svg"])
+        self.assertIn("dw-landmark-svg", root.attrib.get("class", ""))
+        self.assertIn('id="hero_tower__component-1"', compiled["svg"])
+        self.assertIn('data-semantic-part="window"', compiled["svg"])
+        self.assertIn("dw-glow", compiled["svg"])
+        self.assertIn("dw-accent", compiled["svg"])
+
+        # Fix 5.1: Verify DOM element count matches part_counts 1:1 (no double tagging!)
+        dom_part_counts: dict[str, int] = {}
+        for elem in root.iter():
+            part = elem.attrib.get("data-semantic-part")
+            if part:
+                dom_part_counts[part] = dom_part_counts.get(part, 0) + 1
+        self.assertEqual(dom_part_counts, compiled["part_counts"])
+
+    def test_svg_sanitization_strips_xss(self) -> None:
+        malicious = """
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">
+          <script>alert('xss')</script>
+          <foreignObject width="100" height="100"><div>evil</div></foreignObject>
+          <g id="component-1" onclick="alert(1)" onload="hack()">
+            <!--window-->
+            <a href="javascript:alert(2)" xlink:href="https://evil.example/payload">
+              <path d="M0 0 L10 10" fill="red" style="fill: url(https://evil.example/x); color: expression(alert(3));" />
+            </a>
+          </g>
+        </svg>
+        """
+        compiled = compile_svg(malicious, id_prefix="safe")
+        out = compiled["svg"]
+        self.assertNotIn("<script", out.lower())
+        self.assertNotIn("foreignobject", out.lower())
+        self.assertNotIn("onclick", out.lower())
+        self.assertNotIn("onload", out.lower())
+        self.assertNotIn("javascript:", out.lower())
+        self.assertNotIn("https://evil.example", out.lower())
+        self.assertNotIn("expression(", out.lower())
+        self.assertGreaterEqual(compiled["sanitized_removed"], 5)
+        self.assertIn('data-semantic-part="window"', out)
+
+
+class TestScenesAndLandmarks(unittest.TestCase):
+    def test_twelve_distinct_landmarks_and_fallbacks(self) -> None:
+        specs = all_landmark_specs()
+        self.assertEqual(len(specs), 12)
+        self.assertEqual(len(LANDMARKS["city"]), 6)
+        self.assertEqual(len(LANDMARKS["medieval"]), 6)
+        prompts = [s["prompt"] for s in specs]
+        self.assertEqual(len(set(prompts)), 12, "All 12 landmark prompts must be unique")
+
+        for spec in specs:
+            fb = build_fallback_landmark_svg(spec["theme"], spec["slot"])
+            compiled = compile_svg(fb, id_prefix=spec["id"])
+            self.assertGreater(compiled["role_counts"]["glow"], 0)
+            self.assertGreater(compiled["role_counts"]["accent"], 0)
+            self.assertGreater(compiled["role_counts"]["roof"], 0)
+            self.assertGreater(compiled["role_counts"]["facade"], 0)
+            self.assertGreater(compiled["role_counts"]["base"], 0)
+
+    def test_three_level_scenes_and_aliases(self) -> None:
+        self.assertEqual(
+            set(SCENES.keys()),
+            {"ai-ecosystem", "huggingface", "inference-stack", "database-ecosystem"},
+        )
+        self.assertEqual(resolve_scene_id("pytorch-inference"), "inference-stack")
+        self.assertEqual(resolve_scene_id("database-kingdom"), "database-ecosystem")
+        for sid, scene in SCENES.items():
+            self.assertEqual(len(scene["entities"]), 6, f"Scene {sid} should have 6 entities")
+        self.assertIn("ClickHouse/ClickHouse", all_unique_repos())
+        self.assertGreaterEqual(len(all_unique_repos()), 20)
+
+    def test_clickhouse_sql_and_validation(self) -> None:
+        self.assertEqual(validate_repo_name("pytorch/pytorch"), "pytorch/pytorch")
+        self.assertEqual(validate_repo_name("https://github.com/vllm-project/vllm/"), "vllm-project/vllm")
+        with self.assertRaises(ValueError):
+            validate_repo_name("pytorch/pytorch'; DROP TABLE github.events; --")
+        with self.assertRaises(ValueError):
+            validate_repo_name("not-a-repo")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            import sqlite3
+            from cache_store import CacheStore
+
+            # Fix 3: Verify existing legacy cache.db migrates cleanly to include server_ms & rows_read
+            legacy_db = Path(tmp) / "legacy.db"
+            conn = sqlite3.connect(str(legacy_db))
+            conn.execute(
+                "CREATE TABLE clickhouse_cache (cache_key TEXT PRIMARY KEY, payload_json TEXT NOT NULL, "
+                "sql_text TEXT NOT NULL, elapsed_ms REAL NOT NULL, updated_at REAL NOT NULL)"
+            )
+            conn.commit()
+            conn.close()
+
+            store = CacheStore(legacy_db)
+            store.set_clickhouse("k1", [{"a": 1}], "SELECT 1", elapsed_ms=1850.0, server_ms=42.5, rows_read=98000)
+            hit = store.get_clickhouse("k1")
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["server_ms"], 42.5)
+            self.assertEqual(hit["rows_read"], 98000)
+            self.assertLess(hit["elapsed_ms"], 100.0)
+
+            ch = ClickHouseClient(cache=store, allow_network=False)
+            sql_m = ch.build_scene_metrics_sql(["pytorch/pytorch", "ggml-org/llama.cpp"])
+            self.assertIn("event_type IN ('WatchEvent'", sql_m)
+            self.assertIn("ggerganov/llama.cpp", sql_m)
+            # Fix 2: Complete monthly windows through 2026-05-31 (no partial Jul-Sep 2026 drop)
+            self.assertIn("2026-05-31 23:59:59", sql_m)
+            self.assertIn("2025-06-01", sql_m)
+            self.assertIn("2026-03-01", sql_m)
+            self.assertIn("2025-12-01", sql_m)
+            sql_r = ch.build_shared_roads_sql(["pytorch/pytorch", "vllm-project/vllm"])
+            self.assertIn("PushEvent", sql_r)
+            sql_h = ch.build_monthly_history_sql("vllm-project/vllm")
+            self.assertIn("toStartOfMonth(created_at)", sql_h)
+            self.assertIn("2024-06-01", sql_h)
+            self.assertIn("2026-05-31 23:59:59", sql_h)
+
+    def test_tavily_html_stripping_and_concise_bullets(self) -> None:
+        from tavily_client import clean_text, extract_concise_bullets
+
+        dirty = "<b>vLLM v0.8</b> &amp;lt;script&amp;gt; shipped &quot;V1 engine&quot; &mdash; 2x throughput."
+        cleaned = clean_text(dirty)
+        self.assertNotIn("<", cleaned)
+        self.assertNotIn("&quot;", cleaned)
+        self.assertIn("vLLM v0.8", cleaned)
+
+        bullets = extract_concise_bullets(
+            answer=(
+                "The global AI market size is projected to grow to $500 billion by 2030 at a 35% CAGR. "
+                "vLLM v0.8 shipped the V1 serving engine with PagedAttention and speculative decoding improvements. "
+                "Contributors also merged multimodal vision-language batching and FP8 kernels."
+            ),
+            results=[],
+            repo_name="vllm-project/vllm",
+            label="vLLM",
+            peak_month="2026-04",
+            latest_month="2026-05",
+        )
+        self.assertGreaterEqual(len(bullets), 2)
+        self.assertLessEqual(len(bullets), 3)
+        joined = " ".join(bullets).lower()
+        self.assertNotIn("cagr", joined)
+        self.assertNotIn("market size", joined)
+        self.assertIn("v1 serving engine", joined)
+
+
+class _FakeSocket:
+    """In-memory bidirectional HTTP/1.1 byte pipe for sandbox-safe handler testing."""
+
+    def __init__(self, raw_request: bytes) -> None:
+        self._in = io.BytesIO(raw_request)
+        self._out = io.BytesIO()
+
+    def makefile(self, mode: str, *_args, **_kwargs):
+        if "r" in mode:
+            return self._in
+        return self._out
+
+    def sendall(self, data: bytes) -> None:
+        self._out.write(data)
+
+    def raw_response(self) -> bytes:
+        return self._out.getvalue()
+
+
+class _DummyServer:
+    server_name = "127.0.0.1"
+    server_port = 8001
+
+
+class TestHttpServerOffline(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory()
+        tmp_path = Path(cls._tmp.name)
+        cls.app = DataWorldApp(
+            db_path=tmp_path / "test_cache.db",
+            assets_dir=tmp_path / "assets",
+            allow_network=False,
+        )
+        cls.handler_cls = make_handler(cls.app)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._tmp.cleanup()
+
+    def _dispatch(self, method: str, path: str, body: bytes = b"", headers: dict[str, str] | None = None) -> tuple[int, bytes, str]:
+        hdrs = {"Host": "127.0.0.1:8001", "Connection": "close", **(headers or {})}
+        if body:
+            hdrs["Content-Length"] = str(len(body))
+        head = f"{method} {path} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in hdrs.items()) + "\r\n"
+        sock = _FakeSocket(head.encode("utf-8") + body)
+        self.handler_cls(sock, ("127.0.0.1", 55555), _DummyServer())
+
+        resp_sock = _FakeSocket(sock.raw_response())
+        resp = http.client.HTTPResponse(resp_sock)
+        resp.begin()
+        data = resp.read()
+        ctype = resp.getheader("Content-Type", "")
+        status = resp.status
+        resp.close()
+        return status, data, ctype
+
+    def _get(self, path: str) -> tuple[int, bytes, str]:
+        return self._dispatch("GET", path)
+
+    def _post_json(self, path: str, body: dict) -> tuple[int, dict]:
+        raw = json.dumps(body).encode("utf-8")
+        st, data, _ = self._dispatch("POST", path, body=raw, headers={"Content-Type": "application/json"})
+        return st, json.loads(data.decode("utf-8"))
+
+    def test_static_frontend_files(self) -> None:
+        st, body, ctype = self._get("/")
+        self.assertEqual(st, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn(b"DataWorld", body)
+
+        for path, expected_ct in (("/static/styles.css", "text/css"), ("/static/app.js", "javascript")):
+            st, body, ctype = self._get(path)
+            self.assertEqual(st, 200)
+            self.assertIn(expected_ct, ctype)
+            self.assertGreater(len(body), 500)
+
+    def test_health_and_scenes_endpoints(self) -> None:
+        st, raw, _ = self._get("/api/health")
+        self.assertEqual(st, 200)
+        health = json.loads(raw)
+        self.assertEqual(health["status"], "ok")
+        self.assertEqual(health["table"], "github.events")
+
+        st, raw, _ = self._get("/api/scenes")
+        self.assertEqual(st, 200)
+        scenes = json.loads(raw)
+        self.assertEqual(len(scenes["scenes"]), 4)
+        self.assertEqual(scenes["root_worlds"], ["ai-ecosystem", "database-ecosystem"])
+        self.assertEqual(len(scenes["themes"]), 2)
+
+    def test_all_scenes_and_themes(self) -> None:
+        for scene_id in ("ai-ecosystem", "huggingface", "inference-stack", "pytorch-inference", "database-ecosystem"):
+            for theme in ("city", "medieval"):
+                st, raw, _ = self._get(f"/api/scene/{scene_id}?theme={theme}")
+                self.assertEqual(st, 200)
+                data = json.loads(raw)
+                self.assertEqual(data["theme"]["id"], theme)
+                self.assertEqual(len(data["entities"]), 6)
+                self.assertGreater(len(data["roads"]), 0)
+                self.assertEqual(len(data["queries"]), 2)
+                # Upgrade 1: 24-month monthly_totals included directly in scene payload for 0ms Time-Travel
+                self.assertEqual(len(data.get("timeline_months", [])), 24)
+                self.assertEqual(len(data.get("monthly_totals", {})), 6)
+                if scene_id == "database-ecosystem":
+                    repos = [e["repo_name"] for e in data["entities"]]
+                    self.assertIn("ClickHouse/ClickHouse", repos)
+                    self.assertIn("duckdb/duckdb", repos)
+
+                # Verify seeded Espresso SVG + PNG on city slot 0 when available
+                if scene_id == "ai-ecosystem" and theme == "city" and SAMPLE_ESPRESSO_SVG.exists():
+                    pytorch = next(e for e in data["entities"] if e["repo_name"] == "pytorch/pytorch")
+                    self.assertTrue(pytorch["landmark"]["has_photo"])
+                    png_url = pytorch["landmark"]["png_url"]
+                    self.assertTrue(png_url.startswith("/assets/"))
+                    pst, pbytes, ptype = self._get(png_url)
+                    self.assertEqual(pst, 200)
+                    self.assertIn("image/png", ptype)
+                    self.assertTrue(pbytes.startswith(b"\x89PNG"))
+
+    def test_entity_history_and_custom_repo(self) -> None:
+        st, raw, _ = self._get("/api/entity/pytorch/pytorch/history")
+        self.assertEqual(st, 200)
+        data = json.loads(raw)
+        # 24 complete months: Jun 2024 through May 2026 (fast 2-year trend, no partial tail)
+        self.assertEqual(len(data["history"]), 24)
+        self.assertEqual(data["history"][0]["month"], "2024-06-01")
+        self.assertEqual(data["history"][-1]["month"], "2026-05-01")
+        self.assertIn("toStartOfMonth", data["query"]["sql"])
+        self.assertIn("server_ms", data["query"])
+
+        st, res = self._post_json(
+            "/api/entity/custom",
+            {"repo_name": "openai/whisper", "scene_id": "ai-ecosystem", "theme": "city"},
+        )
+        self.assertEqual(st, 200)
+        self.assertEqual(res["entity"]["repo_name"], "openai/whisper")
+        self.assertIn("dw-landmark-svg", res["entity"]["landmark"]["svg"])
+
+        # Reject invalid repo string
+        st, err = self._post_json("/api/entity/custom", {"repo_name": "bad; DROP TABLE x"})
+        self.assertEqual(st, 400)
+        self.assertIn("error", err)
+
+    def test_tavily_and_level3_espresso_visuals(self) -> None:
+        st, tv = self._post_json(
+            "/api/tavily/explain",
+            {"repo_name": "vllm-project/vllm", "label": "vLLM"},
+        )
+        self.assertEqual(st, 200)
+        self.assertIn("PagedAttention", tv["answer"])
+        self.assertTrue(isinstance(tv.get("bullets"), list) and 2 <= len(tv["bullets"]) <= 3)
+        self.assertIn("major releases engineering milestones", tv["query"])
+        self.assertNotIn("why activity changed", tv["query"])
+        self.assertEqual(tv.get("latest_month"), "2026-05")
+
+        # Verify UI never displays "SQLITE"
+        for static_file in ("index.html", "styles.css", "app.js"):
+            txt = (DATAWORLD_DIR / "static" / static_file).read_text(encoding="utf-8")
+            self.assertNotIn("sqlite", txt.lower(), f"Found 'sqlite' in static/{static_file}")
+
+        for vtype in ("chart", "flowchart"):
+            st, vis = self._post_json(
+                "/api/espresso/visual",
+                {"repo_name": "vllm-project/vllm", "label": "vLLM", "visual_type": vtype, "scene_id": "ai-ecosystem"},
+            )
+            self.assertEqual(st, 200)
+            self.assertEqual(vis["visual_type"], vtype)
+            if vtype == "chart":
+                self.assertIn("line chart of monthly GitHub events", vis["prompt"])
+            self.assertIn("<svg", vis["svg"])
+            self.assertIn("dw-visual-svg", vis["svg"])
+            ET.fromstring(vis["svg"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

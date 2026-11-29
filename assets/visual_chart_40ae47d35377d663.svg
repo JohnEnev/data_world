@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 459" width="640" height="459" role="img" aria-labelledby="dv1082cc-t dv1082cc-d" font-family="Saans, 'Helvetica Neue', Helvetica, Arial, sans-serif" style="font-variant-numeric:tabular-nums">
+<title id="dv1082cc-t">vLLM Monthly GitHub Activity (ClickHouse)</title>
+<desc id="dv1082cc-d">Bar chart: vLLM Monthly GitHub Activity (ClickHouse). 12 categories, 2025-10 to 2026-09. Highest 2026-01 at 5,008; lowest 2026-08 at 261.</desc>
+<rect width="640" height="459" fill="#ffffff" data-role="background"/>
+<!--Title--><g data-part="title" data-role="title"><title>Title</title>
+<text x="320" y="31.4" font-size="15" font-weight="500" fill="#000000" text-anchor="middle" data-role="title">vLLM Monthly GitHub Activity (ClickHouse)</text>
+</g>
+<!--Subtitle--><g data-part="subtitle" data-role="caption"><title>Subtitle</title>
+<text x="320" y="47.36" font-size="11" fill="#5c5c5c" text-anchor="middle" data-role="caption">6,674 stars · 15,704 PRs · 10,535 contributors</text>
+</g>
+<!--Gridlines--><g data-part="gridlines" data-role="grid"><title>Gridlines</title>
+<line x1="159.86" y1="64" x2="159.86" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+<line x1="244.48" y1="64" x2="244.48" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+<line x1="329.1" y1="64" x2="329.1" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+<line x1="413.72" y1="64" x2="413.72" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+<line x1="498.35" y1="64" x2="498.35" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+<line x1="582.97" y1="64" x2="582.97" y2="400.64" stroke="#9a9a9a" stroke-width="0.75" stroke-dasharray="0.1 3.5" stroke-linecap="round"/>
+</g>
+<!--Y axis--><g data-part="y-axis" data-role="axis"><title>Y axis</title>
+<line x1="75.23" y1="64" x2="75.23" y2="400.64" stroke="#000000" stroke-width="1"/>
+</g>
+<!--X axis: Events--><g data-part="x-axis" data-role="axis"><title>X axis: Events</title>
+<line x1="75.23" y1="400.64" x2="582.97" y2="400.64" stroke="#000000" stroke-width="1"/>
+<line x1="75.23" y1="400.64" x2="75.23" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="75.23" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">0</text>
+<line x1="159.86" y1="400.64" x2="159.86" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="159.86" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">1,000</text>
+<line x1="244.48" y1="400.64" x2="244.48" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="244.48" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">2,000</text>
+<line x1="329.1" y1="400.64" x2="329.1" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="329.1" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">3,000</text>
+<line x1="413.72" y1="400.64" x2="413.72" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="413.72" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">4,000</text>
+<line x1="498.35" y1="400.64" x2="498.35" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="498.35" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">5,000</text>
+<line x1="582.97" y1="400.64" x2="582.97" y2="404.64" stroke="#000000" stroke-width="1"/>
+<text x="582.97" y="417" font-size="11" fill="#000000" text-anchor="middle" data-role="tick">6,000</text>
+</g>
+<!--2025-10: 3,478--><g data-part="2025-10" data-role="series"><title>2025-10: 3,478</title>
+<!--2025-10: 3,478--><rect x="75.23" y="70.03" width="294.32" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2025-10" data-role="series"><title>2025-10: 3,478</title></rect>
+<text x="374.55" y="81.99" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">3,478</text>
+</g>
+<!--2025-11: 4,635--><g data-part="2025-11" data-role="series"><title>2025-11: 4,635</title>
+<!--2025-11: 4,635--><rect x="75.23" y="98.08" width="392.23" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2025-11" data-role="series"><title>2025-11: 4,635</title></rect>
+<text x="472.46" y="110.05" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">4,635</text>
+</g>
+<!--2025-12: 4,976--><g data-part="2025-12" data-role="series"><title>2025-12: 4,976</title>
+<!--2025-12: 4,976--><rect x="75.23" y="126.13" width="421.08" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2025-12" data-role="series"><title>2025-12: 4,976</title></rect>
+<text x="501.32" y="138.1" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">4,976</text>
+</g>
+<!--2026-01: 5,008--><g data-part="2026-01" data-role="series"><title>2026-01: 5,008</title>
+<!--2026-01: 5,008--><rect x="75.23" y="154.19" width="423.79" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-01" data-role="series"><title>2026-01: 5,008</title></rect>
+<text x="504.02" y="166.15" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">5,008</text>
+</g>
+<!--2026-02: 4,151--><g data-part="2026-02" data-role="series"><title>2026-02: 4,151</title>
+<!--2026-02: 4,151--><rect x="75.23" y="182.24" width="351.27" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-02" data-role="series"><title>2026-02: 4,151</title></rect>
+<text x="431.5" y="194.21" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">4,151</text>
+</g>
+<!--2026-03: 3,798--><g data-part="2026-03" data-role="series"><title>2026-03: 3,798</title>
+<!--2026-03: 3,798--><rect x="75.23" y="210.29" width="321.4" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-03" data-role="series"><title>2026-03: 3,798</title></rect>
+<text x="401.63" y="222.26" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">3,798</text>
+</g>
+<!--2026-04: 3,038--><g data-part="2026-04" data-role="series"><title>2026-04: 3,038</title>
+<!--2026-04: 3,038--><rect x="75.23" y="238.35" width="257.08" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-04" data-role="series"><title>2026-04: 3,038</title></rect>
+<text x="337.32" y="250.31" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">3,038</text>
+</g>
+<!--2026-05: 1,952--><g data-part="2026-05" data-role="series"><title>2026-05: 1,952</title>
+<!--2026-05: 1,952--><rect x="75.23" y="266.4" width="165.18" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-05" data-role="series"><title>2026-05: 1,952</title></rect>
+<text x="245.42" y="278.37" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">1,952</text>
+</g>
+<!--2026-06: 1,216--><g data-part="2026-06" data-role="series"><title>2026-06: 1,216</title>
+<!--2026-06: 1,216--><rect x="75.23" y="294.45" width="102.9" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-06" data-role="series"><title>2026-06: 1,216</title></rect>
+<text x="183.13" y="306.42" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">1,216</text>
+</g>
+<!--2026-07: 494--><g data-part="2026-07" data-role="series"><title>2026-07: 494</title>
+<!--2026-07: 494--><rect x="75.23" y="322.51" width="41.8" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-07" data-role="series"><title>2026-07: 494</title></rect>
+<text x="122.04" y="334.47" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">494</text>
+</g>
+<!--2026-08: 261--><g data-part="2026-08" data-role="series"><title>2026-08: 261</title>
+<!--2026-08: 261--><rect x="75.23" y="350.56" width="22.09" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-08" data-role="series"><title>2026-08: 261</title></rect>
+<text x="102.32" y="362.53" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">261</text>
+</g>
+<!--2026-09: 2,214--><g data-part="2026-09" data-role="series"><title>2026-09: 2,214</title>
+<!--2026-09: 2,214--><rect x="75.23" y="378.61" width="187.35" height="16" fill="#4a6b8a" stroke="#000000" stroke-width="1" data-part="2026-09" data-role="series"><title>2026-09: 2,214</title></rect>
+<text x="267.59" y="390.58" font-size="11" fill="#000000" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" paint-order="stroke" data-role="value">2,214</text>
+</g>
+<!--Y axis--><g data-part="y-axis" data-role="tick"><title>Y axis</title>
+<text x="67.23" y="81.99" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2025-10</text>
+<text x="67.23" y="110.05" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2025-11</text>
+<text x="67.23" y="138.1" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2025-12</text>
+<text x="67.23" y="166.15" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-01</text>
+<text x="67.23" y="194.21" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-02</text>
+<text x="67.23" y="222.26" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-03</text>
+<text x="67.23" y="250.31" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-04</text>
+<text x="67.23" y="278.37" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-05</text>
+<text x="67.23" y="306.42" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-06</text>
+<text x="67.23" y="334.47" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-07</text>
+<text x="67.23" y="362.53" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-08</text>
+<text x="67.23" y="390.58" font-size="11" fill="#000000" text-anchor="end" data-role="tick">2026-09</text>
+</g>
+<!--X axis: Events--><g data-part="x-axis" data-role="axis-title"><title>X axis: Events</title>
+<text x="582.97" y="437" font-size="11" fill="#000000" text-anchor="end" data-role="axis-title">Events</text>
+</g>
+</svg>

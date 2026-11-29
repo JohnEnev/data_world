@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en" data-mode="light" data-metaphor="city">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DataWorld Hybrid — Generative Isometric Telemetry City</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="brandHomeBtn" class="brand" title="Return to AI Ecosystem root">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24">
+              <polygon points="14,2 25,8.5 14,15 3,8.5" fill="currentColor" opacity="0.92"/>
+              <polygon points="3,8.5 14,15 14,26 3,19.5" fill="currentColor" opacity="0.58"/>
+              <polygon points="25,8.5 14,15 14,26 25,19.5" fill="currentColor" opacity="0.34"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>DataWorld</strong>
+            <small>ClickHouse × F13 Espresso</small>
+          </span>
+        </button>
+
+        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb navigation"></nav>
+      </div>
+
+      <div class="topbar-center">
+        <div class="segmented" role="group" aria-label="World switcher">
+          <button class="seg-btn active" data-world-btn="ai-ecosystem" title="Switch to AI Ecosystem world">
+            <span class="seg-dot seg-dot-ai"></span>AI Ecosystem
+          </button>
+          <button class="seg-btn" data-world-btn="database-ecosystem" title="Switch to Database Kingdom starring ClickHouse">
+            <span class="seg-dot seg-dot-db"></span>Database Kingdom
+          </button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Visual metaphor switcher">
+          <button class="seg-btn active" data-theme-btn="city" title="Modern Tech City metaphor">
+            <span class="seg-dot seg-dot-city"></span>Tech City
+          </button>
+          <button class="seg-btn" data-theme-btn="medieval" title="Medieval Kingdom metaphor">
+            <span class="seg-dot seg-dot-medieval"></span>Medieval
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <form id="customRepoForm" class="custom-repo-form" autocomplete="off">
+          <input
+            id="customRepoInput"
+            type="text"
+            placeholder="Add repo: owner/repo"
+            aria-label="Inspect any GitHub repository"
+            spellcheck="false"
+          />
+          <button id="customRepoBtn" type="submit" class="btn-mini">Add</button>
+        </form>
+
+        <button id="sqlToggleBtn" class="pill-btn" title="Toggle ClickHouse SQL Console">
+          <span class="status-dot"></span>
+          <span id="sqlPillLabel">ClickHouse · 11.2B rows</span>
+        </button>
+
+        <button id="inspectorToggleBtn" class="pill-btn pill-btn-inspector" title="Collapse or expand the right inspector panel (I)" aria-expanded="true">
+          <span id="inspectorToggleIcon">◨</span>
+          <span id="inspectorToggleLabel">Hide Panel</span>
+        </button>
+
+        <button id="modeToggleBtn" class="icon-btn" title="Toggle Day / Night Telemetry mode" aria-label="Toggle dark mode">
+          <span id="modeIcon">◐</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Isometric Interactive Stage -->
+      <main class="stage-pane">
+        <!-- Floating Scene Header Banner -->
+        <div class="scene-banner">
+          <div class="scene-banner-text">
+            <h1 id="sceneTitle">AI Ecosystem</h1>
+            <p id="sceneSubtitle">Loading ClickHouse telemetry and F13 Espresso landmarks…</p>
+          </div>
+          <div id="sceneStats" class="scene-stats"></div>
+        </div>
+
+        <!-- Floating Shock Simulation Alert Banner -->
+        <div id="shockBanner" class="shock-banner hidden" role="alert">
+          <span class="shock-banner-dot"></span>
+          <span id="shockBannerText">⚡ Shock Simulation Active</span>
+          <button id="shockRestoreAllBtn" class="shock-restore-btn">Restore All</button>
+        </div>
+
+        <!-- Pan/Zoom Viewport -->
+        <div id="viewport" class="viewport">
+          <div id="worldTransform" class="world-transform">
+            <div id="cityStage" class="city-stage pulse-active">
+              <!-- Isometric Baseplate & Roads SVG -->
+              <svg id="baseplateSvg" class="baseplate-svg" viewBox="0 0 1280 780" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="cityGroundGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="var(--plate-top)" />
+                    <stop offset="100%" stop-color="var(--plate-bottom)" />
+                  </linearGradient>
+                  <linearGradient id="roadFlowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="var(--road-accent)" stop-opacity="0.2" />
+                    <stop offset="50%" stop-color="var(--road-accent)" stop-opacity="1" />
+                    <stop offset="100%" stop-color="var(--road-accent)" stop-opacity="0.2" />
+                  </linearGradient>
+                  <filter id="roadGlow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <pattern id="isoGridPattern" width="64" height="36.95" patternUnits="userSpaceOnUse">
+                    <path d="M0 18.475 L32 0 L64 18.475 L32 36.95 Z" fill="none" stroke="var(--grid-line)" stroke-width="0.9" />
+                  </pattern>
+                </defs>
+
+                <!-- Isometric Island Baseplate -->
+                <g class="island-base">
+                  <!-- Soft ambient shadow -->
+                  <polygon points="640,92 1226,412 640,736 54,412" fill="var(--plate-shadow)" opacity="0.45" transform="translate(0, 22)" />
+                  <!-- Slab side bevels -->
+                  <polygon points="54,412 640,736 640,758 54,434" fill="var(--plate-side-left)" />
+                  <polygon points="1226,412 640,736 640,758 1226,434" fill="var(--plate-side-right)" />
+                  <!-- Top diamond deck -->
+                  <polygon points="640,92 1226,412 640,736 54,412" fill="url(#cityGroundGrad)" stroke="var(--plate-border)" stroke-width="1.5" />
+                  <!-- Isometric architectural grid overlay -->
+                  <polygon points="640,92 1226,412 640,736 54,412" fill="url(#isoGridPattern)" opacity="0.72" />
+                  <!-- Subtle inner district perimeter -->
+                  <polygon points="640,136 1152,412 640,690 128,412" fill="none" stroke="var(--plate-border)" stroke-width="1" stroke-dasharray="6 8" opacity="0.65" />
+                  <!-- Compass rose / telemetry ticks -->
+                  <g class="compass-mark" transform="translate(1115, 168)" opacity="0.58">
+                    <circle cx="0" cy="0" r="24" fill="none" stroke="var(--plate-border)" stroke-width="1" />
+                    <path d="M0 -20 L4 -4 L20 0 L4 4 L0 20 L-4 4 L-20 0 L-4 -4 Z" fill="var(--road-accent)" opacity="0.4" />
+                    <text x="0" y="-28" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text-muted)">N</text>
+                  </g>
+                </g>
+
+                <!-- ClickHouse Shared-Contributor Roads -->
+                <g id="roadsLayer" class="roads-layer"></g>
+              </svg>
+
+              <!-- Landmarks Container (sorted back-to-front by Y) -->
+              <div id="buildingsLayer" class="buildings-layer"></div>
+              <!-- Dedicated Top Overlay Layer for Nameplates (never occluded by neighboring towers) -->
+              <div id="labelsLayer" class="labels-layer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Bottom-Left Time-Travel + F13 Vector Superpower Control Dock -->
+        <div class="control-dock" aria-label="Time-travel, vector, and telemetry controls">
+          <div class="timetravel-row">
+            <button id="timePlayBtn" class="time-play-btn" title="Play / Pause 24-month ClickHouse time-travel">▶ Play</button>
+            <span class="dock-title time-title">Time-Travel</span>
+            <input id="timeSlider" type="range" min="0" max="24" value="0" aria-label="Time-travel month scrub slider" />
+            <span id="timeMonthPill" class="time-month-pill">12m Summary</span>
+            <button id="timeResetBtn" class="chip-xs active" title="Return to 12-month aggregate summary">12m Summary</button>
+          </div>
+
+          <div class="controls-row">
+            <div class="dock-section xray-section">
+              <div class="dock-label-row">
+                <span class="dock-title">2D Vector ↔ 3D Photo X-Ray</span>
+                <span id="xrayPct" class="dock-value">0%</span>
+              </div>
+              <div class="xray-row">
+                <input id="xraySlider" type="range" min="0" max="100" value="0" />
+                <div class="xray-presets">
+                  <button class="chip-xs" data-xray-preset="0">SVG</button>
+                  <button class="chip-xs" data-xray-preset="50">50/50</button>
+                  <button class="chip-xs" data-xray-preset="100">3D</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dock-divider"></div>
+
+            <div class="dock-section">
+              <label class="toggle-pill" title="Pulse SVG windows/lights by ClickHouse activity & tint accents by 90-day growth">
+                <input id="pulseToggle" type="checkbox" checked />
+                <span class="toggle-track"></span>
+                <span>Live Activity Pulse</span>
+              </label>
+            </div>
+
+            <div class="dock-divider"></div>
+
+            <div class="dock-section semantic-filter-section">
+              <span class="dock-title">Semantic Layer</span>
+              <div class="semantic-chips" id="semanticFilterChips">
+                <button class="chip-xs active" data-sem-filter="all">All</button>
+                <button class="chip-xs" data-sem-filter="glow">Lights</button>
+                <button class="chip-xs" data-sem-filter="accent">Accents</button>
+                <button class="chip-xs" data-sem-filter="roof">Roofs</button>
+                <button class="chip-xs" data-sem-filter="facade">Facades</button>
+              </div>
+            </div>
+
+            <div class="dock-divider"></div>
+
+            <div class="dock-section zoom-section">
+              <button id="zoomOutBtn" class="zoom-btn" title="Zoom out">−</button>
+              <button id="zoomResetBtn" class="zoom-btn zoom-reset" title="Reset pan & zoom">Fit</button>
+              <button id="zoomInBtn" class="zoom-btn" title="Zoom in">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating Reopen Inspector Tab (visible when panel is collapsed) -->
+        <button id="inspectorReopenBtn" class="inspector-reopen-btn hidden" title="Expand inspector panel (I)">
+          ◀ Inspector
+        </button>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      </main>
+
+      <!-- Right-Hand Inspector Drawer -->
+      <aside id="inspector" class="inspector">
+        <!-- Empty / City Overview State -->
+        <div id="inspectorEmpty" class="inspector-empty">
+          <div class="eyebrow">Interactive Isometric Telemetry</div>
+          <h2>Explore the Data City</h2>
+          <p class="muted">
+            Every landmark’s height and window pulse speed are driven by live
+            <strong>ClickHouse <code>github.events</code></strong> (11.2B rows).
+            Roads connect repositories that share active contributors.
+          </p>
+          <div class="howto-list">
+            <div class="howto-item">
+              <span class="howto-num">1</span>
+              <div>
+                <strong>Click any building</strong>
+                <span>Inspect KPIs, monthly trends, shared contributors, and Tavily context.</span>
+              </div>
+            </div>
+            <div class="howto-item">
+              <span class="howto-num">2</span>
+              <div>
+                <strong>Dive deeper (Level 2 → 3)</strong>
+                <span>Enter Hugging Face or Inference Stack neighborhoods, or generate Espresso charts.</span>
+              </div>
+            </div>
+            <div class="howto-item">
+              <span class="howto-num">3</span>
+              <div>
+                <strong>Drag the X-Ray slider</strong>
+                <span>Morph live between F13 semantic vector SVG and pixel-aligned 3D renders.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="quick-list-wrap">
+            <div class="section-heading">District Directory</div>
+            <div id="directoryList" class="directory-list"></div>
+          </div>
+        </div>
+
+        <!-- Selected Entity State -->
+        <div id="inspectorBody" class="inspector-body hidden">
+          <div class="entity-header">
+            <div class="entity-title-row">
+              <div>
+                <div class="entity-role-row">
+                  <span id="inspRole" class="role-badge">Framework</span>
+                  <span id="inspGrowthBadge" class="growth-badge">+12%</span>
+                </div>
+                <h2 id="inspName">PyTorch</h2>
+                <a id="inspRepoLink" class="repo-link" href="#" target="_blank" rel="noopener">pytorch/pytorch ↗</a>
+              </div>
+              <button id="inspCloseBtn" class="icon-btn icon-btn-sm" title="Deselect building (Esc)">✕</button>
+            </div>
+            <p id="inspTagline" class="tagline"></p>
+
+            <div id="inspDistrictWrap" class="district-cta-wrap hidden">
+              <button id="enterDistrictBtn" class="btn-primary btn-block">
+                Enter <span id="enterDistrictLabel">Neighborhood</span> →
+              </button>
+            </div>
+
+            <div class="shock-cta-wrap">
+              <button id="shockToggleBtn" class="btn-shock btn-block">⚡ Simulate Outage</button>
+            </div>
+          </div>
+
+          <!-- Shock Blast Radius Card (visible when building is offline or impacted) -->
+          <section id="shockCard" class="shock-card hidden"></section>
+
+          <!-- ClickHouse KPIs -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>ClickHouse Telemetry (Jun 2025–May 2026)</span>
+              <span id="inspActivityScore" class="mini-pill">Score 92</span>
+            </div>
+            <div id="inspWindowNote" class="window-note">Mar–May 2026 vs Dec–Feb 2026 · complete months</div>
+            <div id="kpiGrid" class="kpi-grid"></div>
+          </section>
+
+          <!-- Monthly Trend Sparkline -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>Monthly History (Jun 2024–May 2026)</span>
+              <div class="spark-tabs" id="sparkTabs">
+                <button class="tab-xs active" data-spark-metric="events">Events</button>
+                <button class="tab-xs" data-spark-metric="stars">Stars</button>
+                <button class="tab-xs" data-spark-metric="prs">PRs</button>
+                <button class="tab-xs" data-spark-metric="actors">Actors</button>
+              </div>
+            </div>
+            <div id="sparklineBox" class="sparkline-box">
+              <div class="loading-inline">Loading ClickHouse time series…</div>
+            </div>
+          </section>
+
+          <!-- F13 Semantic SVG Breakdown -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>F13 Semantic SVG Parts</span>
+              <span id="inspPhotoBadge" class="mini-pill">photo: true</span>
+            </div>
+            <div id="semanticPartsBox" class="semantic-parts-box"></div>
+            <div id="fallbackGenWrap" class="fallback-gen-wrap hidden">
+              <button id="generateLandmarkBtn" class="btn-secondary btn-block">
+                Generate 3D + Vector Landmark with Espresso
+              </button>
+            </div>
+          </section>
+
+          <!-- Shared-Contributor Roads -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>Shared-Contributor Roads</span>
+              <span id="inspRoadCount" class="mini-pill">0 links</span>
+            </div>
+            <div id="connectionsList" class="connections-list"></div>
+          </section>
+
+          <!-- Tavily: Context from the Web -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>Context from the Web (Tavily)</span>
+              <span class="mini-pill">Web Context</span>
+            </div>
+            <button id="tavilyBtn" class="btn-secondary btn-block">Context from the Web (Tavily)</button>
+            <div id="tavilyOutput" class="tavily-output hidden"></div>
+          </section>
+
+          <!-- Level 3: Espresso Deep-Dive Visuals -->
+          <section class="insp-section">
+            <div class="section-heading">
+              <span>Level 3 · Espresso Vector Deep-Dive</span>
+              <span class="mini-pill">Live SVG</span>
+            </div>
+            <div class="level3-actions">
+              <button id="genChartBtn" class="btn-accent">Generate Espresso Chart</button>
+              <button id="genFlowBtn" class="btn-secondary">Ecosystem Flowchart</button>
+            </div>
+            <div id="level3Output" class="level3-output hidden"></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom ClickHouse SQL Console Drawer -->
+    <section id="sqlConsole" class="sql-console collapsed" aria-label="ClickHouse SQL Console">
+      <div class="sql-console-bar" id="sqlConsoleBar">
+        <div class="sql-bar-left">
+          <span class="sql-badge">ClickHouse SQL</span>
+          <span class="sql-meta">Table: <code>github.events</code> · 11.2B rows</span>
+          <span id="sqlSummaryMeta" class="sql-meta-accent"></span>
+        </div>
+        <div class="sql-bar-right">
+          <div id="sqlTabs" class="sql-tabs"></div>
+          <button id="copySqlBtn" class="chip-xs">Copy SQL</button>
+          <button id="sqlCollapseBtn" class="chip-xs">▲ Expand</button>
+        </div>
+      </div>
+      <div class="sql-console-body">
+        <pre id="sqlCode" class="sql-code">-- Select a scene or repo to inspect live ClickHouse queries</pre>
+      </div>
+    </section>
+  </div>
+
+  <!-- Fullscreen Modal for Level-3 Espresso SVG -->
+  <div id="visualModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Espresso visual preview">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Espresso Visual</h3>
+          <p id="modalMeta" class="muted"></p>
+        </div>
+        <div class="modal-actions">
+          <button id="modalDownloadBtn" class="btn-secondary">Download SVG</button>
+          <button id="modalCloseBtn" class="icon-btn">✕</button>
+        </div>
+      </div>
+      <div id="modalSvgHost" class="modal-svg-host"></div>
+      <details class="modal-prompt-details">
+        <summary>Inspect Espresso prompt</summary>
+        <p id="modalPrompt"></p>
+      </details>
+    </div>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

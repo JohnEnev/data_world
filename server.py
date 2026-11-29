@@ -1,0 +1,605 @@
+#!/usr/bin/env python3
+"""
+DataWorld Hybrid — Pure Python 3.13 stdlib HTTP server.
+Serves static frontend assets, prewarmed Espresso SVG/PNG landmarks, and JSON APIs
+backed by ClickHouse (github.events), F13 Espresso, and Tavily.
+
+Run: python3 server.py   (default port 8001, override with PORT env var)
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import mimetypes
+import os
+import re
+import sys
+import traceback
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+
+from cache_store import ASSETS_DIR, CacheStore, DATAWORLD_DIR, DEFAULT_DB_PATH, load_dotenv
+from clickhouse_client import ClickHouseClient, WINDOW_LABEL, validate_repo_name
+from espresso_client import EspressoClient
+from scenes import ISO_SLOTS, ROOT_WORLDS, SCENES, THEMES, find_entity_meta, get_scene_spec, resolve_scene_id
+from tavily_client import TavilyClient
+
+STATIC_DIR = DATAWORLD_DIR / "static"
+
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("image/png", ".png")
+mimetypes.add_type("text/css", ".css")
+
+
+def _growth_tier(growth_ratio: float) -> str:
+    if growth_ratio >= 0.15:
+        return "surging"
+    if growth_ratio >= 0.03:
+        return "growing"
+    if growth_ratio >= -0.05:
+        return "steady"
+    return "cooling"
+
+
+def _compute_proportions(metrics_list: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Map ClickHouse total_events onto crisp visual height scale and pulse frequency."""
+    if not metrics_list:
+        return {}
+    logs = [math.log10(max(int(m.get("total_events", 0)), 10) + 1) for m in metrics_list]
+    lo = min(logs)
+    hi = max(logs)
+    span = max(hi - lo, 0.35)
+
+    out: dict[str, dict[str, Any]] = {}
+    for m, lv in zip(metrics_list, logs):
+        norm = max(0.0, min(1.0, (lv - lo) / span)) if hi > lo else 0.65
+        height_scale = round(0.76 + norm * 0.48, 3)  # 0.76x .. 1.24x
+        activity_score = int(round(20 + norm * 80))
+        pulse_duration_s = round(3.6 - norm * 2.4, 2)  # 3.6s (calm) .. 1.2s (high-energy)
+        growth = float(m.get("growth_ratio", 0.0))
+        out[m["repo_name"]] = {
+            "height_scale": height_scale,
+            "activity_score": activity_score,
+            "pulse_duration_s": pulse_duration_s,
+            "growth_tier": _growth_tier(growth),
+            "growth_pct": round(growth * 100.0, 1),
+        }
+    return out
+
+
+class DataWorldApp:
+    def __init__(
+        self,
+        db_path: Path | str = DEFAULT_DB_PATH,
+        assets_dir: Path | str = ASSETS_DIR,
+        allow_network: bool = True,
+    ) -> None:
+        load_dotenv()
+        self.cache = CacheStore(db_path=db_path)
+        self.assets_dir = Path(assets_dir)
+        self.assets_dir.mkdir(parents=True, exist_ok=True)
+        self.ch = ClickHouseClient(cache=self.cache, allow_network=allow_network)
+        self.espresso = EspressoClient(cache=self.cache, assets_dir=self.assets_dir, allow_network=allow_network)
+        self.tavily = TavilyClient(cache=self.cache, allow_network=allow_network)
+
+    def health(self) -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "app": "DataWorld Hybrid",
+            "clickhouse_url": self.ch.url,
+            "table": "github.events",
+            "cache": self.cache.stats(),
+            "landmarks": self.espresso.landmark_status(),
+            "scenes": list(SCENES.keys()),
+            "themes": list(THEMES.keys()),
+            "has_espresso_key": bool(self.espresso.api_key),
+            "has_tavily_key": bool(self.tavily.api_key),
+        }
+
+    def list_scenes(self) -> dict[str, Any]:
+        scenes_summary = [
+            {
+                "id": s["id"],
+                "title": s["title"],
+                "subtitle": s["subtitle"],
+                "level": s["level"],
+                "parent_scene": s["parent_scene"],
+                "entity_count": len(s["entities"]),
+                "repos": [e["repo_name"] for e in s["entities"]],
+            }
+            for s in SCENES.values()
+        ]
+        return {
+            "scenes": scenes_summary,
+            "root_worlds": ROOT_WORLDS,
+            "themes": list(THEMES.values()),
+        }
+
+    def build_scene_payload(self, scene_id: str, theme: str = "city", force_refresh: bool = False) -> dict[str, Any]:
+        canonical_id = resolve_scene_id(scene_id)
+        spec = get_scene_spec(canonical_id)
+        theme_key = theme if theme in THEMES else "city"
+        repos = [e["repo_name"] for e in spec["entities"]]
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            f_metrics = pool.submit(self.ch.get_scene_metrics, repos, force_refresh)
+            f_roads = pool.submit(self.ch.get_shared_contributor_roads, repos, canonical_id, force_refresh)
+            f_histories = {
+                r: pool.submit(self.ch.get_repo_monthly_history, r, force_refresh)
+                for r in repos
+            }
+            metrics_res = f_metrics.result()
+            roads_res = f_roads.result()
+            monthly_totals: dict[str, list[dict[str, Any]]] = {}
+            month_set: set[str] = set()
+            for r, fut in f_histories.items():
+                rows = fut.result().get("data") or []
+                compact = [
+                    {
+                        "month": str(row["month"])[:10],
+                        "events": int(row.get("events", 0)),
+                        "stars": int(row.get("stars", 0)),
+                        "prs": int(row.get("prs", 0)),
+                        "actors": int(row.get("actors", 0)),
+                    }
+                    for row in rows
+                ]
+                monthly_totals[r] = compact
+                for row in compact:
+                    month_set.add(row["month"])
+            timeline_months = sorted(month_set)
+
+        metrics_by_repo = {row["repo_name"]: row for row in metrics_res["data"]}
+        props = _compute_proportions(metrics_res["data"])
+
+        entities_out: list[dict[str, Any]] = []
+        for idx, ent in enumerate(spec["entities"]):
+            repo = ent["repo_name"]
+            m = metrics_by_repo.get(repo, {"repo_name": repo, "total_events": 0})
+            p = props.get(
+                repo,
+                {"height_scale": 1.0, "activity_score": 50, "pulse_duration_s": 2.4, "growth_tier": "steady", "growth_pct": 0.0},
+            )
+            lm = self.espresso.get_landmark(
+                theme=theme_key,
+                slot=ent["landmark_slot"],
+                instance_prefix=f"{canonical_id}_{theme_key}_e{idx}",
+                generate_if_missing=False,
+            )
+            iso_pos = ISO_SLOTS[ent["iso_slot"] % len(ISO_SLOTS)]
+            entities_out.append(
+                {
+                    **ent,
+                    "position": iso_pos,
+                    "metrics": m,
+                    "visual": p,
+                    "landmark": lm,
+                }
+            )
+
+        # Normalize road weights for visual thickness
+        roads_raw = roads_res["data"]
+        max_shared = max((int(r["shared_contributors"]) for r in roads_raw), default=1)
+        roads_out = [
+            {
+                **r,
+                "weight": round(0.2 + 0.8 * (int(r["shared_contributors"]) / max(max_shared, 1)), 3),
+            }
+            for r in roads_raw
+        ]
+
+        queries = [
+            {
+                "scene_id": spec["id"],
+                "label": f"Scene Metrics · {spec['title']}",
+                "sql": metrics_res["sql"],
+                "elapsed_ms": metrics_res["elapsed_ms"],
+                "server_ms": metrics_res.get("server_ms", 0.0),
+                "rows_read": metrics_res.get("rows_read", 0),
+                "source": metrics_res["source"],
+                "rows": len(metrics_res["data"]),
+            },
+            {
+                "scene_id": spec["id"],
+                "label": f"Shared-Contributor Roads · {spec['title']}",
+                "sql": roads_res["sql"],
+                "elapsed_ms": roads_res["elapsed_ms"],
+                "server_ms": roads_res.get("server_ms", 0.0),
+                "rows_read": roads_res.get("rows_read", 0),
+                "source": roads_res["source"],
+                "rows": len(roads_out),
+            },
+        ]
+
+        return {
+            "scene": {
+                "id": spec["id"],
+                "title": spec["title"],
+                "subtitle": spec["subtitle"],
+                "level": spec["level"],
+                "parent_scene": spec["parent_scene"],
+                "parent_repo": spec["parent_repo"],
+                "breadcrumbs": spec["breadcrumbs"],
+                "window_label": WINDOW_LABEL,
+            },
+            "theme": THEMES[theme_key],
+            "entities": entities_out,
+            "roads": roads_out,
+            "monthly_totals": monthly_totals,
+            "timeline_months": timeline_months,
+            "queries": queries,
+            "summary": {
+                "total_events": sum(int(e["metrics"].get("total_events", 0)) for e in entities_out),
+                "total_stars": sum(int(e["metrics"].get("stars", 0)) for e in entities_out),
+                "total_prs": sum(int(e["metrics"].get("prs", 0)) for e in entities_out),
+                "road_count": len(roads_out),
+                "photo_landmarks": sum(1 for e in entities_out if e["landmark"].get("has_photo")),
+                "window_label": WINDOW_LABEL,
+            },
+        }
+
+    def get_entity_history(self, repo_name: str, force_refresh: bool = False) -> dict[str, Any]:
+        canonical = validate_repo_name(repo_name)
+        res = self.ch.get_repo_monthly_history(canonical, force_refresh=force_refresh)
+        return {
+            "repo_name": canonical,
+            "history": res["data"],
+            "query": {
+                "scene_id": canonical,
+                "label": f"Monthly History · {canonical}",
+                "sql": res["sql"],
+                "elapsed_ms": res["elapsed_ms"],
+                "server_ms": res.get("server_ms", 0.0),
+                "rows_read": res.get("rows_read", 0),
+                "source": res["source"],
+                "rows": len(res["data"]),
+            },
+        }
+
+    def inspect_custom_repo(
+        self,
+        repo_name: str,
+        scene_id: str = "ai-ecosystem",
+        theme: str = "city",
+        existing_repos: list[str] | None = None,
+        slot_index: int = 6,
+    ) -> dict[str, Any]:
+        canonical = validate_repo_name(repo_name)
+        theme_key = theme if theme in THEMES else "city"
+        canonical_scene = resolve_scene_id(scene_id)
+        spec = get_scene_spec(canonical_scene)
+        peer_repos = list(existing_repos or [e["repo_name"] for e in spec["entities"]])
+        all_repos = list(dict.fromkeys([*peer_repos, canonical]))
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_metrics = pool.submit(self.ch.get_scene_metrics, [canonical], False)
+            f_roads = pool.submit(self.ch.get_shared_contributor_roads, all_repos, None, False)
+            m_res = f_metrics.result()
+            r_res = f_roads.result()
+
+        metrics_row = m_res["data"][0] if m_res["data"] else {"repo_name": canonical, "total_events": 0}
+        meta = find_entity_meta(canonical)
+        lm_slot = meta["landmark_slot"]
+        iso_pos = ISO_SLOTS[slot_index % len(ISO_SLOTS)]
+        lm = self.espresso.get_landmark(
+            theme=theme_key,
+            slot=lm_slot,
+            instance_prefix=f"custom_{theme_key}_{re.sub(r'[^a-zA-Z0-9]', '_', canonical)}",
+            generate_if_missing=False,
+        )
+
+        # Compute reasonable proportion against typical scene range
+        lv = math.log10(max(int(metrics_row.get("total_events", 0)), 10) + 1)
+        norm = max(0.0, min(1.0, (lv - 3.5) / 2.2))
+        growth = float(metrics_row.get("growth_ratio", 0.0))
+        visual = {
+            "height_scale": round(0.76 + norm * 0.46, 3),
+            "activity_score": int(round(20 + norm * 80)),
+            "pulse_duration_s": round(3.6 - norm * 2.4, 2),
+            "growth_tier": _growth_tier(growth),
+            "growth_pct": round(growth * 100.0, 1),
+        }
+
+        new_roads = [
+            r for r in r_res["data"] if r["source"] == canonical or r["target"] == canonical
+        ]
+        max_shared = max((int(r["shared_contributors"]) for r in new_roads), default=1)
+        roads_out = [
+            {**r, "weight": round(0.25 + 0.75 * (int(r["shared_contributors"]) / max(max_shared, 1)), 3)}
+            for r in new_roads
+        ]
+
+        return {
+            "entity": {
+                **meta,
+                "repo_name": canonical,
+                "is_custom": True,
+                "position": iso_pos,
+                "metrics": metrics_row,
+                "visual": visual,
+                "landmark": lm,
+            },
+            "roads": roads_out,
+            "queries": [
+                {
+                    "scene_id": canonical_scene,
+                    "label": f"Custom Repo Telemetry · {canonical}",
+                    "sql": m_res["sql"],
+                    "elapsed_ms": m_res["elapsed_ms"],
+                    "server_ms": m_res.get("server_ms", 0.0),
+                    "rows_read": m_res.get("rows_read", 0),
+                    "source": m_res["source"],
+                    "rows": len(m_res["data"]),
+                },
+                {
+                    "scene_id": canonical_scene,
+                    "label": f"Shared-Contributor Links · {canonical}",
+                    "sql": r_res["sql"],
+                    "elapsed_ms": r_res["elapsed_ms"],
+                    "server_ms": r_res.get("server_ms", 0.0),
+                    "rows_read": r_res.get("rows_read", 0),
+                    "source": r_res["source"],
+                    "rows": len(roads_out),
+                },
+            ],
+        }
+
+    def explain_with_tavily(self, body: dict[str, Any]) -> dict[str, Any]:
+        repo_name = validate_repo_name(str(body.get("repo_name", "")))
+        label = str(body.get("label") or repo_name.split("/")[-1])
+        metrics = body.get("metrics") if isinstance(body.get("metrics"), dict) else None
+        force_refresh = bool(body.get("force_refresh", False))
+
+        # Anchor query to actual ClickHouse peak month & latest complete month
+        peak_month = str(body.get("peak_month") or "") or None
+        latest_month = str(body.get("latest_month") or "") or None
+        if not peak_month or not latest_month:
+            hist = self.ch.get_repo_monthly_history(repo_name).get("data") or []
+            recent_hist = hist[-12:] if len(hist) >= 12 else hist
+            if recent_hist:
+                peak_row = max(recent_hist, key=lambda r: int(r.get("events", 0)))
+                peak_month = peak_month or str(peak_row["month"])[:7]
+                latest_month = latest_month or str(recent_hist[-1]["month"])[:7]
+
+        return self.tavily.explain_repo(
+            repo_name=repo_name,
+            label=label,
+            metrics=metrics,
+            peak_month=peak_month,
+            latest_month=latest_month,
+            force_refresh=force_refresh,
+        )
+
+    def generate_level3_visual(self, body: dict[str, Any]) -> dict[str, Any]:
+        repo_name = validate_repo_name(str(body.get("repo_name", "")))
+        label = str(body.get("label") or find_entity_meta(repo_name)["label"])
+        visual_type = str(body.get("visual_type") or "chart").lower()
+        scene_id = str(body.get("scene_id") or "ai-ecosystem")
+        force_refresh = bool(body.get("force_refresh", False))
+
+        metrics = body.get("metrics") if isinstance(body.get("metrics"), dict) else None
+        if not metrics:
+            m_res = self.ch.get_scene_metrics([repo_name])
+            metrics = m_res["data"][0] if m_res["data"] else {"repo_name": repo_name}
+
+        hist_res = self.ch.get_repo_monthly_history(repo_name)
+        roads = body.get("roads") if isinstance(body.get("roads"), list) else None
+        if roads is None:
+            try:
+                spec = get_scene_spec(scene_id)
+                repos = list(dict.fromkeys([*(e["repo_name"] for e in spec["entities"]), repo_name]))
+                roads = self.ch.get_shared_contributor_roads(repos, scene_id=spec["id"])["data"]
+            except KeyError:
+                roads = []
+
+        return self.espresso.generate_level3_visual(
+            repo_name=repo_name,
+            label=label,
+            visual_type=visual_type,
+            metrics=metrics,
+            history=hist_res["data"],
+            roads=roads,
+            force_refresh=force_refresh,
+        )
+
+    def generate_landmark(self, body: dict[str, Any]) -> dict[str, Any]:
+        theme = str(body.get("theme") or "city")
+        slot = int(body.get("slot", 0))
+        force_refresh = bool(body.get("force_refresh", False))
+        return self.espresso.get_landmark(
+            theme=theme,
+            slot=slot,
+            generate_if_missing=True,
+            force_refresh=force_refresh,
+        )
+
+
+def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
+    class DataWorldHandler(BaseHTTPRequestHandler):
+        server_version = "DataWorldHybrid/1.0"
+
+        def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+            if os.environ.get("DATAWORLD_QUIET") == "1":
+                return
+            sys.stderr.write(f"[DataWorld] {self.address_string()} - {format % args}\n")
+
+        def _send_json(self, payload: Any, status: int = 200) -> None:
+            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _send_file(self, base_dir: Path, rel_path: str, max_age: int = 60) -> None:
+            clean_rel = urllib.parse.unquote(rel_path).lstrip("/")
+            candidate = (base_dir / clean_rel).resolve()
+            base_resolved = base_dir.resolve()
+            if not str(candidate).startswith(str(base_resolved)) or not candidate.is_file():
+                self._send_json({"error": "File not found"}, status=HTTPStatus.NOT_FOUND)
+                return
+            ctype, _ = mimetypes.guess_type(str(candidate))
+            if not ctype:
+                ctype = "application/octet-stream"
+            data = candidate.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", f"public, max-age={max_age}")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _read_json_body(self) -> dict[str, Any]:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+            if length <= 0:
+                return {}
+            if length > 2_000_000:
+                raise ValueError("Request payload too large")
+            raw = self.rfile.read(length).decode("utf-8")
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError("JSON body must be an object")
+            return parsed
+
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urllib.parse.urlsplit(self.path)
+            path = parsed.path
+            qs = urllib.parse.parse_qs(parsed.query)
+
+            try:
+                if path in ("/", "/index.html"):
+                    self._send_file(STATIC_DIR, "index.html", max_age=0)
+                    return
+
+                if path.startswith("/static/"):
+                    self._send_file(STATIC_DIR, path[len("/static/") :], max_age=0)
+                    return
+
+                if path.startswith("/assets/"):
+                    self._send_file(app.assets_dir, path[len("/assets/") :], max_age=3600)
+                    return
+
+                if path == "/api/health":
+                    self._send_json(app.health())
+                    return
+
+                if path == "/api/scenes":
+                    self._send_json(app.list_scenes())
+                    return
+
+                if path.startswith("/api/scene/"):
+                    scene_id = urllib.parse.unquote(path[len("/api/scene/") :]).strip("/")
+                    theme = (qs.get("theme") or ["city"])[0]
+                    refresh = (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
+                    payload = app.build_scene_payload(scene_id=scene_id, theme=theme, force_refresh=refresh)
+                    self._send_json(payload)
+                    return
+
+                m_hist = re.match(r"^/api/entity/([^/]+)/([^/]+)/history$", path)
+                if m_hist:
+                    owner = urllib.parse.unquote(m_hist.group(1))
+                    repo = urllib.parse.unquote(m_hist.group(2))
+                    refresh = (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
+                    payload = app.get_entity_history(f"{owner}/{repo}", force_refresh=refresh)
+                    self._send_json(payload)
+                    return
+
+                self._send_json({"error": f"Unknown route: {path}"}, status=HTTPStatus.NOT_FOUND)
+            except KeyError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                traceback.print_exc()
+                self._send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urllib.parse.urlsplit(self.path)
+            path = parsed.path
+
+            try:
+                body = self._read_json_body()
+
+                if path == "/api/entity/custom":
+                    payload = app.inspect_custom_repo(
+                        repo_name=str(body.get("repo_name", "")),
+                        scene_id=str(body.get("scene_id") or "ai-ecosystem"),
+                        theme=str(body.get("theme") or "city"),
+                        existing_repos=body.get("existing_repos") if isinstance(body.get("existing_repos"), list) else None,
+                        slot_index=int(body.get("slot_index", 6)),
+                    )
+                    self._send_json(payload)
+                    return
+
+                if path == "/api/tavily/explain":
+                    payload = app.explain_with_tavily(body)
+                    self._send_json(payload)
+                    return
+
+                if path == "/api/espresso/visual":
+                    payload = app.generate_level3_visual(body)
+                    self._send_json(payload)
+                    return
+
+                if path == "/api/espresso/landmark":
+                    payload = app.generate_landmark(body)
+                    self._send_json(payload)
+                    return
+
+                self._send_json({"error": f"Unknown POST route: {path}"}, status=HTTPStatus.NOT_FOUND)
+            except KeyError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            except ValueError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            except Exception as exc:
+                traceback.print_exc()
+                self._send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    return DataWorldHandler
+
+
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8001,
+    allow_network: bool = True,
+    db_path: Path | str = DEFAULT_DB_PATH,
+    assets_dir: Path | str = ASSETS_DIR,
+) -> tuple[ThreadingHTTPServer, DataWorldApp]:
+    app = DataWorldApp(db_path=db_path, assets_dir=assets_dir, allow_network=allow_network)
+    handler = make_handler(app)
+    httpd = ThreadingHTTPServer((host, port), handler)
+    httpd.daemon_threads = True
+    return httpd, app
+
+
+def main() -> int:
+    load_dotenv()
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", "8001"))
+    httpd, app = create_server(host=host, port=port, allow_network=True)
+    status = app.health()
+    print(f"DataWorld Hybrid listening on http://{host}:{port}")
+    print(
+        f"  ClickHouse: {status['clickhouse_url']} (table: {status['table']})\n"
+        f"  Landmarks cached: city={status['landmarks']['city']['cached']}/6, "
+        f"medieval={status['landmarks']['medieval']['cached']}/6\n"
+        f"  Keys loaded: Espresso={status['has_espresso_key']}, Tavily={status['has_tavily_key']}"
+    )
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down DataWorld Hybrid.")
+    finally:
+        httpd.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
