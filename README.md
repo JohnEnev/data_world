@@ -54,11 +54,16 @@ flowchart LR
 
 ---
 
-## Tech Stack (Zero Dependencies)
+## Partner APIs, Frameworks & Tech Stack (Zero Dependencies)
 
-- **Backend:** Pure Python 3.13 stdlib (`http.server.ThreadingHTTPServer`, `concurrent.futures`, `sqlite3`, `urllib.request`, `xml.etree.ElementTree`, `json`). **Zero `pip install` required.**
-- **Frontend:** Vanilla HTML5, modern CSS custom properties/animations, and ES-module JavaScript (`static/index.html`, `static/styles.css`, `static/app.js`). **Zero `npm install` or build step required.**
-- **Storage:** Local SQLite WAL cache (`cache.db`), generated SVG/PNG assets (`assets/`), and captured offline fallback snapshot (`fallback_data.json`).
+| Layer / Partner | Technology & Role |
+| :--- | :--- |
+| **F13 Espresso API** | OpenAI-compatible `POST /v1/chat/completions` (`model: "espresso"`). Generates 12 single-object isometric vector landmarks (`photo: true`, semantic XML comments `<!--window-->`, `<!--light strip-->`, `<!--colorful panel-->`) plus on-demand Level-3 **line charts** and **ecosystem flowcharts** with automatic `429 Retry-After` pacing. |
+| **ClickHouse** | Public ClickHouse SQL Playground (`github.events`, **11.2B rows**, sorting key `(event_type, repo_name, toDate(created_at))`) — real-time repo metrics, shared-contributor road graphs, 24-month time-travel histories, and live custom `owner/repo` queries reporting true server-side engine time (`statistics.elapsed`) and `rows_read`. |
+| **Tavily Search API** | `POST https://api.tavily.com/search` (`include_answer: true`, `max_results: 4`) — fetches HTML-scrubbed engineering release & milestone context anchored to each repository's ClickHouse peak and latest complete month. |
+| **Backend** | Pure **Python 3.13** stdlib (`http.server.ThreadingHTTPServer`, `concurrent.futures`, `sqlite3`, `urllib.request`, `xml.etree.ElementTree`, `json`). **Zero `pip install` required.** |
+| **Frontend** | Vanilla **HTML5**, modern **CSS3** custom properties & animations, and **ES-module JavaScript** (`static/index.html`, `static/styles.css`, `static/app.js`) with inline sanitized SVG DOM manipulation. **Zero `npm install` or build step required.** |
+| **Local Cache & Offline Fallback** | Local SQLite WAL cache (`cache.db`), cached Espresso vector/photo assets (`assets/`), and captured ClickHouse snapshot (`fallback_data.json`). |
 
 ---
 
@@ -82,7 +87,11 @@ flowchart LR
 ## Setup, Prewarm & Run
 
 ### 1. Environment Variables
-Create `.env` in the repository root (`/Users/johnadmin/ai_projects/berlin_hackathon/.env`):
+Copy `.env.example` to `.env` in the repository root and add your keys:
+
+```bash
+cp .env.example .env
+```
 
 ```env
 ESPRESSO_API_KEY=your_f13_espresso_key
@@ -95,31 +104,28 @@ CLICKHOUSE_PASSWORD=
 CLICKHOUSE_DATABASE=default
 ```
 
-### 2. Prewarm ClickHouse & F13 Espresso Assets
+### 2. Prewarm ClickHouse & F13 Espresso Assets *(Optional — prewarmed assets are included!)*
 Prewarms all 4 scenes (`ai-ecosystem`, `huggingface`, `inference-stack`, `database-ecosystem`), 24-month histories for all 20 unique repos, all 12 `photo: true` Espresso landmarks (paced 1.5s apart to respect 2 req/s limits), and 2 Level-3 Espresso visuals:
 
 ```bash
-cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
 python3 prewarm.py --update-fallback
 ```
 
 Helpful flags:
 - `python3 prewarm.py --skip-espresso --skip-charts --update-fallback` — refresh ClickHouse caches only
 - `python3 prewarm.py --skip-clickhouse --skip-charts` — generate/verify Espresso landmarks only
-- `python3 prewarm.py --force` — regenerate ignoring existing SQLite cache
+- `python3 prewarm.py --force` — regenerate ignoring existing cache
 
 ### 3. Run the Server
 ```bash
-cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
 python3 server.py
 # Listening on http://127.0.0.1:8001 (override with PORT=8002 HOST=0.0.0.0)
 ```
 
 ### 4. Run Offline Verification Tests
-Runs the full local unit + in-memory HTTP test suite (semantic SVG compiler, XSS sanitization, 1:1 DOM parity, legacy SQLite schema migration, ClickHouse SQL builder, Database Kingdom, Time-Travel `monthly_totals`, Tavily HTML/filler cleaning, and all HTTP routes) with **zero external network calls**:
+Runs the full local unit + in-memory HTTP test suite (semantic SVG compiler, XSS sanitization, 1:1 DOM parity, legacy cache migration, ClickHouse SQL builder, Database Kingdom, Time-Travel `monthly_totals`, Tavily HTML/filler cleaning, and all HTTP routes) with **zero external network calls**:
 
 ```bash
-cd /Users/johnadmin/ai_projects/berlin_hackathon/dataworld
 python3 -m py_compile *.py
 DATAWORLD_QUIET=1 python3 -W default test_local.py
 node --check static/app.js
