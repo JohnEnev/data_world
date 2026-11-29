@@ -156,10 +156,11 @@ class EspressoClient:
         instance_prefix: str | None = None,
         generate_if_missing: bool = False,
         force_refresh: bool = False,
+        landmark_id: str | None = None,
     ) -> dict[str, Any]:
-        spec = get_landmark_spec(theme, slot)
+        spec = get_landmark_spec(theme, slot, landmark_id=landmark_id)
         p_hash = prompt_hash(spec["prompt"], photo=True, kind="landmark")
-        prefix = instance_prefix or f"{theme}_s{slot}"
+        prefix = instance_prefix or f"{theme}_s{spec['slot']}"
 
         cached = None if force_refresh else self.cache.get_espresso(p_hash)
         if not cached and not force_refresh:
@@ -232,7 +233,7 @@ class EspressoClient:
             }
 
         # Fast procedural fallback with matching semantic tags
-        fb_raw = build_fallback_landmark_svg(theme, slot)
+        fb_raw = build_fallback_landmark_svg(theme, spec["slot"], landmark_id=spec["id"])
         compiled = compile_svg(fb_raw, id_prefix=prefix, preserve_style=False)
         return {
             "landmark_id": spec["id"],

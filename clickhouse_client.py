@@ -23,7 +23,8 @@ from scenes import REPO_ALIASES, load_fallback_snapshot
 
 VALID_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,100}$")
 CORE_EVENTS = ("WatchEvent", "PullRequestEvent", "PushEvent", "IssuesEvent", "ForkEvent", "ReleaseEvent")
-ACTIVE_ROAD_EVENTS = ("PushEvent", "PullRequestEvent", "IssuesEvent")
+# Human collaborative PRs & issues (avoids scanning massive CI PushEvent volume on ClickHouse/ClickHouse)
+ACTIVE_ROAD_EVENTS = ("PullRequestEvent", "IssuesEvent")
 # Complete monthly window in ClickHouse Playground github.events (Jul-Sep 2026 have partial ingestion)
 DATASET_END_DATE = "2026-05-31"
 WINDOW_365D_START = "2025-06-01"
@@ -307,7 +308,7 @@ class ClickHouseClient:
     ) -> dict[str, Any]:
         clean_repos = [validate_repo_name(r) for r in repos]
         sql = self.build_shared_roads_sql(clean_repos)
-        cache_key = _hash_key("v2_shared_roads", [DATASET_END_DATE, *sorted(clean_repos)])
+        cache_key = _hash_key("v3_shared_roads", [DATASET_END_DATE, *sorted(clean_repos)])
 
         if not force_refresh:
             cached = self.cache.get_clickhouse(cache_key)

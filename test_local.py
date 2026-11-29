@@ -97,14 +97,17 @@ class TestSemanticSvgCompiler(unittest.TestCase):
 class TestScenesAndLandmarks(unittest.TestCase):
     def test_twelve_distinct_landmarks_and_fallbacks(self) -> None:
         specs = all_landmark_specs()
-        self.assertEqual(len(specs), 12)
-        self.assertEqual(len(LANDMARKS["city"]), 6)
-        self.assertEqual(len(LANDMARKS["medieval"]), 6)
+        self.assertEqual(len(specs), 14)
+        self.assertEqual(len(LANDMARKS["city"]), 7)
+        self.assertEqual(len(LANDMARKS["medieval"]), 7)
         prompts = [s["prompt"] for s in specs]
-        self.assertEqual(len(set(prompts)), 12, "All 12 landmark prompts must be unique")
+        self.assertEqual(len(set(prompts)), 14, "All 14 landmark prompts must be unique")
+        ids = {s["id"] for s in specs}
+        self.assertIn("db_clickhouse_city", ids)
+        self.assertIn("db_clickhouse_medieval", ids)
 
         for spec in specs:
-            fb = build_fallback_landmark_svg(spec["theme"], spec["slot"])
+            fb = build_fallback_landmark_svg(spec["theme"], spec["slot"], landmark_id=spec["id"])
             compiled = compile_svg(fb, id_prefix=spec["id"])
             self.assertGreater(compiled["role_counts"]["glow"], 0)
             self.assertGreater(compiled["role_counts"]["accent"], 0)
@@ -164,7 +167,9 @@ class TestScenesAndLandmarks(unittest.TestCase):
             self.assertIn("2026-03-01", sql_m)
             self.assertIn("2025-12-01", sql_m)
             sql_r = ch.build_shared_roads_sql(["pytorch/pytorch", "vllm-project/vllm"])
-            self.assertIn("PushEvent", sql_r)
+            self.assertIn("PullRequestEvent", sql_r)
+            self.assertIn("IssuesEvent", sql_r)
+            self.assertNotIn("PushEvent", sql_r)
             sql_h = ch.build_monthly_history_sql("vllm-project/vllm")
             self.assertIn("toStartOfMonth(created_at)", sql_h)
             self.assertIn("2024-06-01", sql_h)
@@ -307,6 +312,11 @@ class TestHttpServerOffline(unittest.TestCase):
                     repos = [e["repo_name"] for e in data["entities"]]
                     self.assertIn("ClickHouse/ClickHouse", repos)
                     self.assertIn("duckdb/duckdb", repos)
+                    ch_ent = next(e for e in data["entities"] if e["repo_name"] == "ClickHouse/ClickHouse")
+                    expected_lm = "db_clickhouse_city" if theme == "city" else "db_clickhouse_medieval"
+                    self.assertEqual(ch_ent["landmark"]["landmark_id"], expected_lm)
+                    pg_ent = next(e for e in data["entities"] if e["repo_name"] == "postgres/postgres")
+                    self.assertIn("read-only mirror", pg_ent["tagline"])
 
                 # Verify seeded Espresso SVG + PNG on city slot 0 when available
                 if scene_id == "ai-ecosystem" and theme == "city" and SAMPLE_ESPRESSO_SVG.exists():

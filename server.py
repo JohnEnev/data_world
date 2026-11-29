@@ -55,6 +55,12 @@ def _compute_proportions(metrics_list: list[dict[str, Any]]) -> dict[str, dict[s
     lo = min(logs)
     hi = max(logs)
     span = max(hi - lo, 0.35)
+    total_scene = max(sum(int(m.get("total_events", 0)) for m in metrics_list), 1)
+    ranked_names = [
+        m["repo_name"]
+        for m in sorted(metrics_list, key=lambda r: -int(r.get("total_events", 0)))
+    ]
+    rank_map = {name: idx + 1 for idx, name in enumerate(ranked_names)}
 
     out: dict[str, dict[str, Any]] = {}
     for m, lv in zip(metrics_list, logs):
@@ -69,6 +75,8 @@ def _compute_proportions(metrics_list: list[dict[str, Any]]) -> dict[str, dict[s
             "pulse_duration_s": pulse_duration_s,
             "growth_tier": _growth_tier(growth),
             "growth_pct": round(growth * 100.0, 1),
+            "rank": rank_map.get(m["repo_name"], 1),
+            "share_pct": round((int(m.get("total_events", 0)) / total_scene) * 100.0, 1),
         }
     return out
 
@@ -166,13 +174,15 @@ class DataWorldApp:
                 repo,
                 {"height_scale": 1.0, "activity_score": 50, "pulse_duration_s": 2.4, "growth_tier": "steady", "growth_pct": 0.0},
             )
+            landmark_id = ent.get(f"landmark_id_{theme_key}")
             lm = self.espresso.get_landmark(
                 theme=theme_key,
                 slot=ent["landmark_slot"],
                 instance_prefix=f"{canonical_id}_{theme_key}_e{idx}",
                 generate_if_missing=False,
+                landmark_id=landmark_id,
             )
-            iso_pos = ISO_SLOTS[ent["iso_slot"] % len(ISO_SLOTS)]
+            iso_pos = ent.get("position_override") or ISO_SLOTS[ent["iso_slot"] % len(ISO_SLOTS)]
             entities_out.append(
                 {
                     **ent,
@@ -411,12 +421,14 @@ class DataWorldApp:
     def generate_landmark(self, body: dict[str, Any]) -> dict[str, Any]:
         theme = str(body.get("theme") or "city")
         slot = int(body.get("slot", 0))
+        landmark_id = str(body.get("landmark_id") or "") or None
         force_refresh = bool(body.get("force_refresh", False))
         return self.espresso.get_landmark(
             theme=theme,
             slot=slot,
             generate_if_missing=True,
             force_refresh=force_refresh,
+            landmark_id=landmark_id,
         )
 
 
@@ -588,8 +600,8 @@ def main() -> int:
     print(f"DataWorld Hybrid listening on http://{host}:{port}")
     print(
         f"  ClickHouse: {status['clickhouse_url']} (table: {status['table']})\n"
-        f"  Landmarks cached: city={status['landmarks']['city']['cached']}/6, "
-        f"medieval={status['landmarks']['medieval']['cached']}/6\n"
+        f"  Landmarks cached: city={status['landmarks']['city']['cached']}/{status['landmarks']['city']['total']}, "
+        f"medieval={status['landmarks']['medieval']['cached']}/{status['landmarks']['medieval']['total']}\n"
         f"  Keys loaded: Espresso={status['has_espresso_key']}, Tavily={status['has_tavily_key']}"
     )
     try:

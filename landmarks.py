@@ -81,6 +81,14 @@ LANDMARKS: dict[str, list[dict[str, Any]]] = {
             "palette": ("#6d28d9", "#8b5cf6", "#c4b5fd", "#ec4899", "#4c1d95"),
             "shape": "spire",
         },
+        {
+            "slot": 6,
+            "id": "db_clickhouse_city",
+            "title": "ClickHouse Analytical Tower",
+            "prompt": "an isometric iconic bright yellow and matte obsidian high-tech analytical tower skyscraper with glowing golden vertical light strips",
+            "palette": ("#18181b", "#27272a", "#fde047", "#facc15", "#09090b"),
+            "shape": "skyscraper",
+        },
     ],
     "medieval": [
         {
@@ -131,6 +139,14 @@ LANDMARKS: dict[str, list[dict[str, Any]]] = {
             "palette": ("#3f6212", "#65a30d", "#bef264", "#059669", "#365314"),
             "shape": "watchtower",
         },
+        {
+            "slot": 6,
+            "id": "db_clickhouse_medieval",
+            "title": "ClickHouse Golden Citadel",
+            "prompt": "an isometric grand medieval golden-bannered citadel fortress keep with yellow sandstone turrets and glowing beacon",
+            "palette": ("#78350f", "#ca8a04", "#fde047", "#eab308", "#451a03"),
+            "shape": "citadel",
+        },
     ],
 }
 
@@ -140,9 +156,13 @@ def prompt_hash(prompt: str, photo: bool = True, kind: str = "landmark") -> str:
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
 
 
-def get_landmark_spec(theme: str, slot: int) -> dict[str, Any]:
+def get_landmark_spec(theme: str, slot: int, landmark_id: str | None = None) -> dict[str, Any]:
     theme_key = theme if theme in LANDMARKS else "city"
     items = LANDMARKS[theme_key]
+    if landmark_id:
+        for item in items:
+            if item["id"] == landmark_id:
+                return item
     return items[slot % len(items)]
 
 
@@ -154,13 +174,13 @@ def all_landmark_specs() -> list[dict[str, Any]]:
     return result
 
 
-def build_fallback_landmark_svg(theme: str, slot: int) -> str:
+def build_fallback_landmark_svg(theme: str, slot: int, landmark_id: str | None = None) -> str:
     """
     Generates a crisp architectural isometric SVG fallback aligned to Espresso's
     1024x688 viewBox and containing identical semantic XML comments so the
     Semantic SVG Compiler tags windows, accents, roofs, facades, and plinths.
     """
-    spec = get_landmark_spec(theme, slot)
+    spec = get_landmark_spec(theme, slot, landmark_id=landmark_id)
     dark, mid, light, accent, base = spec["palette"]
     shape = spec["shape"]
     is_medieval = theme == "medieval"

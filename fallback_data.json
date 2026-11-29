@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T12:26:47.679388+00:00",
+  "generated_at": "2026-11-29T12:46:40.839117+00:00",
   "note": "Real ClickHouse github.events snapshot captured by prewarm.py",
   "repos": {
     "pytorch/pytorch": {
@@ -268,13 +268,13 @@
       {
         "source": "pytorch/pytorch",
         "target": "vllm-project/vllm",
-        "shared_contributors": 160,
+        "shared_contributors": 159,
         "top_actors": [
-          "ZhiweiYan-96",
-          "kiersten-stokes",
-          "xw285cornell",
-          "hardikkgupta",
-          "windsonsea"
+          "fxmarty-amd",
+          "HDCharles",
+          "vadimkantorov",
+          "lucasjinreal",
+          "cyyever"
         ]
       },
       {
@@ -282,11 +282,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 136,
         "top_actors": [
+          "zucchini-nlp",
           "mango766",
           "akowalsk",
-          "JesesePU",
-          "xin3he",
-          "zucchini-nlp"
+          "eustlb",
+          "JesesePU"
         ]
       },
       {
@@ -294,11 +294,11 @@
         "target": "pytorch/pytorch",
         "shared_contributors": 93,
         "top_actors": [
+          "Cyrilvallez",
+          "kaixuanliu",
           "JesesePU",
           "matisaar",
-          "raviteja-ganta",
-          "bvantuan",
-          "ydshieh"
+          "raviteja-ganta"
         ]
       },
       {
@@ -306,11 +306,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 56,
         "top_actors": [
-          "tech112233445566",
           "janbernloehr",
           "lucaspirola",
           "impacterai",
-          "jagmarques"
+          "jagmarques",
+          "delta9000"
         ]
       },
       {
@@ -318,11 +318,11 @@
         "target": "tensorflow/tensorflow",
         "shared_contributors": 42,
         "top_actors": [
+          "LiSsHhUuAaIi",
           "KAVYANSHTYAGI",
-          "Copilot",
-          "ssam18",
-          "benediktjohannes",
-          "orbisai0security"
+          "johnnynunez",
+          "hameerabbasi",
+          "ILCSFNO"
         ]
       },
       {
@@ -330,11 +330,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 39,
         "top_actors": [
-          "NiuBlibing",
-          "MengAiDev",
-          "NIK-TIGER-BILL",
-          "Copilot",
-          "mdgolammafuz"
+          "alvinttang",
+          "goingforstudying-ctrl",
+          "luxurystorecc1",
+          "giulio-leone",
+          "mvanhorn"
         ]
       },
       {
@@ -342,23 +342,23 @@
         "target": "langchain-ai/langchain",
         "shared_contributors": 36,
         "top_actors": [
-          "Krish0909",
-          "arpon-kapuria",
-          "hqkqn32",
-          "MengAiDev",
-          "zhanluxianshen"
+          "gambletan",
+          "champ24-36",
+          "LincolnBurrows2017",
+          "BillionClaw",
+          "vivekvar-dl"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "huggingface/transformers",
-        "shared_contributors": 25,
+        "shared_contributors": 24,
         "top_actors": [
           "croviatrust",
           "kallewoof",
           "JesesePU",
           "majiayu000",
-          "Edge-Seven"
+          "gary149"
         ]
       },
       {
@@ -378,11 +378,11 @@
         "target": "pytorch/pytorch",
         "shared_contributors": 17,
         "top_actors": [
-          "Copilot",
-          "Username46786",
-          "jeis4wpi",
-          "yashwantbezawada",
-          "dumko2001"
+          "gautamvarmadatla",
+          "giulio-leone",
+          "gambletan",
+          "Jah-yee",
+          "majiayu000"
         ]
       },
       {
@@ -390,11 +390,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 14,
         "top_actors": [
-          "VedantMadane",
-          "SilentTester73",
           "impacterai",
           "JesesePU",
-          "mvanhorn"
+          "mvanhorn",
+          "orbisai0security",
+          "ssam18"
         ]
       },
       {
@@ -403,10 +403,10 @@
         "shared_contributors": 12,
         "top_actors": [
           "majiayu000",
-          "mvanhorn",
-          "Edge-Seven",
           "ssam18",
-          "yurekami"
+          "mvanhorn",
+          "rsys-rkathpal",
+          "MengAiDev"
         ]
       },
       {
@@ -415,10 +415,10 @@
         "shared_contributors": 11,
         "top_actors": [
           "JesesePU",
-          "MengAiDev",
+          "champ24-36",
           "CodersAcademy006",
           "jameslovespancakes",
-          "Aaraviitkgp"
+          "Copilot"
         ]
       },
       {
@@ -428,7 +428,7 @@
         "top_actors": [
           "impacterai",
           "JesesePU",
-          "raphael10-collab",
+          "ssam18",
           "orbisai0security",
           "mvanhorn"
         ]
@@ -438,11 +438,11 @@
         "target": "tensorflow/tensorflow",
         "shared_contributors": 9,
         "top_actors": [
+          "mvanhorn",
+          "champ24-36",
+          "ssam18",
           "MengAiDev",
-          "Copilot",
-          "yashwantbezawada",
-          "biplavbarua",
-          "bodhisilberling"
+          "Copilot"
         ]
       }
     ],
@@ -450,25 +450,25 @@
       {
         "source": "huggingface/diffusers",
         "target": "huggingface/transformers",
-        "shared_contributors": 56,
+        "shared_contributors": 51,
         "top_actors": [
-          "sayakpaul",
-          "stevhliu",
-          "SunMarc",
-          "hfgithubapps",
-          "Wauplin"
+          "weathon",
+          "yurivict",
+          "s-zx",
+          "GitGlimpse895",
+          "rasmi"
         ]
       },
       {
         "source": "huggingface/accelerate",
         "target": "huggingface/transformers",
-        "shared_contributors": 40,
+        "shared_contributors": 39,
         "top_actors": [
-          "S1ro1",
-          "SunMarc",
-          "IlyasMoutawwakil",
-          "pcuenca",
-          "cyyever"
+          "JesesePU",
+          "paulinebm",
+          "liuyun7345",
+          "rtrompier",
+          "imstevenpmwork"
         ]
       },
       {
@@ -476,23 +476,23 @@
         "target": "huggingface/transformers",
         "shared_contributors": 25,
         "top_actors": [
+          "JesesePU",
           "BenjaminBossan",
           "githubnemo",
           "jiosephlee",
-          "gapsong",
-          "MengAiDev"
+          "gapsong"
         ]
       },
       {
         "source": "huggingface/datasets",
         "target": "huggingface/transformers",
-        "shared_contributors": 21,
+        "shared_contributors": 20,
         "top_actors": [
+          "JesesePU",
+          "s-zx",
           "lhoestq",
           "albertvillanova",
-          "qgallouedec",
-          "Wauplin",
-          "drbh"
+          "Shohail-Ismail"
         ]
       },
       {
@@ -500,23 +500,11 @@
         "target": "huggingface/peft",
         "shared_contributors": 18,
         "top_actors": [
-          "Wauplin",
-          "kaixuanliu",
-          "jiqing-feng",
+          "yurivict",
+          "Vancir",
           "andrewor14",
-          "Anai-Guo"
-        ]
-      },
-      {
-        "source": "huggingface/accelerate",
-        "target": "huggingface/diffusers",
-        "shared_contributors": 17,
-        "top_actors": [
-          "SunMarc",
-          "IlyasMoutawwakil",
-          "paulinebm",
-          "rtrompier",
-          "micklexqg"
+          "Anai-Guo",
+          "yao-matrix"
         ]
       },
       {
@@ -524,23 +512,35 @@
         "target": "huggingface/peft",
         "shared_contributors": 16,
         "top_actors": [
-          "cyyever",
-          "xliu0105",
-          "manitadayon",
-          "yurivict",
-          "impacterai"
+          "impacterai",
+          "loongmiaow-pixel",
+          "JesesePU",
+          "yao-matrix",
+          "jiqing-feng"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/diffusers",
+        "shared_contributors": 14,
+        "top_actors": [
+          "paulinebm",
+          "yao-matrix",
+          "jiqing-feng",
+          "kashif",
+          "a-r-r-o-w"
         ]
       },
       {
         "source": "huggingface/tokenizers",
         "target": "huggingface/transformers",
-        "shared_contributors": 14,
+        "shared_contributors": 10,
         "top_actors": [
-          "ArthurZucker",
-          "McPatate",
           "kashif",
           "mullerhai",
-          "pavel-esir"
+          "pavel-esir",
+          "Tialo",
+          "ArthurZucker"
         ]
       },
       {
@@ -548,69 +548,55 @@
         "target": "huggingface/datasets",
         "shared_contributors": 8,
         "top_actors": [
-          "stas00",
           "impacterai",
           "JesesePU",
           "jiqing-feng",
-          "qgallouedec"
+          "qgallouedec",
+          "sergiopaniego"
         ]
       },
       {
         "source": "huggingface/datasets",
         "target": "huggingface/diffusers",
-        "shared_contributors": 6,
+        "shared_contributors": 5,
         "top_actors": [
+          "s-zx",
           "albertvillanova",
           "qgallouedec",
-          "Wauplin",
-          "s-zx",
+          "Aishwarya0811",
           "jiqing-feng"
         ]
       },
       {
         "source": "huggingface/datasets",
         "target": "huggingface/peft",
-        "shared_contributors": 6,
+        "shared_contributors": 5,
         "top_actors": [
-          "qgallouedec",
-          "Wauplin",
-          "jiqing-feng",
           "spartan8806",
-          "impacterai"
+          "impacterai",
+          "JesesePU",
+          "qgallouedec",
+          "jiqing-feng"
         ]
       },
       {
         "source": "huggingface/accelerate",
         "target": "huggingface/tokenizers",
-        "shared_contributors": 6,
+        "shared_contributors": 4,
         "top_actors": [
-          "cyyever",
-          "paulinebm",
-          "rtrompier",
           "impacterai",
-          "kashif"
-        ]
-      },
-      {
-        "source": "huggingface/diffusers",
-        "target": "huggingface/tokenizers",
-        "shared_contributors": 5,
-        "top_actors": [
-          "Wauplin",
-          "paulinebm",
           "kashif",
-          "rtrompier",
+          "cyyever",
           "salmanmkc"
         ]
       },
       {
         "source": "huggingface/peft",
         "target": "huggingface/tokenizers",
-        "shared_contributors": 5,
+        "shared_contributors": 4,
         "top_actors": [
           "impacterai",
           "cyyever",
-          "Wauplin",
           "kashif",
           "salmanmkc"
         ]
@@ -618,12 +604,20 @@
       {
         "source": "huggingface/datasets",
         "target": "huggingface/tokenizers",
-        "shared_contributors": 4,
+        "shared_contributors": 3,
         "top_actors": [
-          "Wauplin",
-          "adityasingh2400",
           "mariosasko",
-          "impacterai"
+          "impacterai",
+          "adityasingh2400"
+        ]
+      },
+      {
+        "source": "huggingface/diffusers",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 2,
+        "top_actors": [
+          "kashif",
+          "salmanmkc"
         ]
       }
     ],
@@ -633,23 +627,23 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 294,
         "top_actors": [
-          "cboss6",
-          "shadowpa0327",
-          "p12tic",
-          "Siritao",
-          "EduardDurech"
+          "aidenchn",
+          "functionstackx",
+          "Rainlin007",
+          "janbernloehr",
+          "cs-cat"
         ]
       },
       {
         "source": "pytorch/pytorch",
         "target": "vllm-project/vllm",
-        "shared_contributors": 160,
+        "shared_contributors": 159,
         "top_actors": [
+          "BoyuanFeng",
+          "r-barnes",
           "ai-easy-cpu",
-          "fxmarty-amd",
-          "HDCharles",
-          "vadimkantorov",
-          "lucasjinreal"
+          "zhxchen17",
+          "laithsakka"
         ]
       },
       {
@@ -657,11 +651,11 @@
         "target": "triton-lang/triton",
         "shared_contributors": 59,
         "top_actors": [
+          "NikhilAPatel",
+          "malfet",
+          "davidberard98",
           "ghostplant",
-          "danthe3rd",
-          "htyu",
-          "nithinsubbiah",
-          "Lidang-Jiang"
+          "iupaikov-amd"
         ]
       },
       {
@@ -669,11 +663,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 56,
         "top_actors": [
+          "tech112233445566",
           "janbernloehr",
           "lucaspirola",
           "impacterai",
-          "jagmarques",
-          "delta9000"
+          "jagmarques"
         ]
       },
       {
@@ -681,11 +675,11 @@
         "target": "sgl-project/sglang",
         "shared_contributors": 49,
         "top_actors": [
+          "kshitij12345",
           "ai-easy-cpu",
           "fxmarty-amd",
-          "tirthasheshpatel",
-          "saienduri",
-          "johnnynunez"
+          "johnnynunez",
+          "Copilot"
         ]
       },
       {
@@ -717,11 +711,11 @@
         "target": "vllm-project/vllm",
         "shared_contributors": 28,
         "top_actors": [
-          "cagrikymk",
-          "patrick-toulme",
-          "Lidang-Jiang",
           "tomasruizt",
-          "atalman"
+          "mobicham",
+          "atalman",
+          "princepride",
+          "ZJY0516"
         ]
       },
       {
@@ -741,11 +735,11 @@
         "target": "pytorch/pytorch",
         "shared_contributors": 17,
         "top_actors": [
+          "NeoZhangJianyu",
           "impacterai",
           "winstonma",
           "JesesePU",
-          "Redempt1onzzZZ",
-          "hipudding"
+          "Redempt1onzzZZ"
         ]
       },
       {
@@ -754,9 +748,9 @@
         "shared_contributors": 12,
         "top_actors": [
           "2022tgoel",
-          "brucechanglongxu",
-          "sshleifer",
-          "spaparaju",
+          "yuan-luo",
+          "fzyzcjy",
+          "johnnynunez",
           "princepride"
         ]
       },
@@ -769,7 +763,7 @@
           "SkybuckFlying",
           "ruro",
           "johnnynunez",
-          "Swagatade"
+          "Tusenka"
         ]
       },
       {
@@ -811,10 +805,10 @@
         "shared_contributors": 8,
         "top_actors": [
           "xiaohuanlin",
-          "nahomar",
           "jinhui-lai",
           "graydonlea",
-          "ruslandoga"
+          "ruslandoga",
+          "HeWhoHeWho"
         ]
       },
       {

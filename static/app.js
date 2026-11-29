@@ -84,6 +84,8 @@ const el = {
   // Inspector
   inspector: document.getElementById("inspector"),
   inspectorEmpty: document.getElementById("inspectorEmpty"),
+  howtoStep2Title: document.getElementById("howtoStep2Title"),
+  howtoStep2Body: document.getElementById("howtoStep2Body"),
   directoryList: document.getElementById("directoryList"),
   inspectorBody: document.getElementById("inspectorBody"),
   inspCloseBtn: document.getElementById("inspCloseBtn"),
@@ -97,6 +99,7 @@ const el = {
   enterDistrictLabel: document.getElementById("enterDistrictLabel"),
   shockToggleBtn: document.getElementById("shockToggleBtn"),
   shockCard: document.getElementById("shockCard"),
+  inspKpiHeading: document.getElementById("inspKpiHeading"),
   inspActivityScore: document.getElementById("inspActivityScore"),
   inspWindowNote: document.getElementById("inspWindowNote"),
   kpiGrid: document.getElementById("kpiGrid"),
@@ -258,7 +261,7 @@ async function loadScene(sceneId, { preserveSelection = false, refresh = false }
     el.timeSlider.max = String(state.timelineMonths.length);
     el.timeSlider.value = "0";
     el.timeMonthPill.textContent = "12m Summary";
-    el.timeResetBtn.classList.add("active");
+    el.timeResetBtn.classList.add("hidden");
 
     // If custom repos existed in this scene, keep them aligned to current theme
     if (prevSelected && getEntity(prevSelected)) {
@@ -281,11 +284,18 @@ async function loadScene(sceneId, { preserveSelection = false, refresh = false }
   }
 }
 
+function formatSceneHeading(scene, theme) {
+  if (scene.id === "database-ecosystem" && theme.id === "medieval") {
+    return "Database Realm";
+  }
+  return `${scene.title} · ${theme.short_name}`;
+}
+
 function renderScene() {
   const data = state.sceneData;
   if (!data) return;
 
-  el.sceneTitle.textContent = `${data.scene.title} · ${data.theme.short_name}`;
+  el.sceneTitle.textContent = formatSceneHeading(data.scene, data.theme);
   el.sceneSubtitle.textContent = data.scene.subtitle;
 
   const entities = getAllEntities();
@@ -478,10 +488,12 @@ function renderBuildings(entities) {
     labelEl.dataset.repo = ent.repo_name;
     labelEl.style.setProperty("--x", `${ent.position.x}px`);
     labelEl.style.setProperty("--y", `${ent.position.y}px`);
+    const rankNum = ent.visual?.rank ?? (zIdx + 1);
     labelEl.innerHTML = `
+      <span class="bl-rank">#${rankNum}</span>
       <span class="bl-name">${escapeHtml(ent.label)}</span>
       <span class="bl-metric">${fmtNum(ent.metrics?.total_events)}</span>
-      <span class="bl-growth ${escapeHtml(ent.visual?.growth_tier || "steady")}">${fmtGrowth(ent.visual?.growth_pct)}</span>
+      <span class="bl-mom-slot"></span>
       ${portalBadge}
       <span class="bl-shock-slot"></span>
     `;
@@ -614,10 +626,10 @@ function applyFocusState() {
     rg.classList.toggle("road-dim", Boolean(focusRepo && !isConnected && !isShockRoad));
   });
 
-  // Update floating Shock Alert Banner
+  // Update floating Shock Alert Banner (accurate share copy, never overlaps spire)
   if (hasShock) {
     const names = [...state.offlineRepos].map((r) => getEntity(r)?.label || r).join(", ");
-    el.shockBannerText.textContent = `⚡ SHOCK ACTIVE · ${names} OFFLINE · ${pctOffline.toFixed(1)}% scene activity · ${totalImpactedDevs.toLocaleString()} shared devs disrupted`;
+    el.shockBannerText.textContent = `⚡ SHOCK ACTIVE · ${names} OFFLINE · ${pctOffline.toFixed(1)}% share of scene activity · ${totalImpactedDevs.toLocaleString()} shared devs disrupted`;
     el.shockBanner.classList.remove("hidden");
   } else {
     el.shockBanner.classList.add("hidden");
@@ -657,7 +669,7 @@ function renderShockInspector(ent) {
       <div class="shock-kpis">
         <div class="shock-kpi">
           <strong>${pctOffline.toFixed(1)}%</strong>
-          <span>Scene activity offline</span>
+          <span>Share of scene activity</span>
         </div>
         <div class="shock-kpi">
           <strong>${totalDevs.toLocaleString()}</strong>
@@ -760,6 +772,20 @@ el.shockRestoreAllBtn.addEventListener("click", () => {
 function renderInspectorEmpty() {
   el.inspectorEmpty.classList.remove("hidden");
   el.inspectorBody.classList.add("hidden");
+
+  // Context-aware Step 2 copy for Database Kingdom vs AI Ecosystem
+  if (el.howtoStep2Title && el.howtoStep2Body) {
+    if (state.sceneId === "database-ecosystem") {
+      el.howtoStep2Title.textContent = "Inspect, simulate & time-travel";
+      el.howtoStep2Body.textContent =
+        "Click any database tower to inspect telemetry, simulate an outage, or scrub 24 months of history.";
+    } else {
+      el.howtoStep2Title.textContent = "Dive deeper (Level 2 → 3)";
+      el.howtoStep2Body.textContent =
+        "Enter Hugging Face or Inference Stack neighborhoods, or generate Espresso charts.";
+    }
+  }
+
   const entities = [...getAllEntities()].sort(
     (a, b) => Number(b.metrics?.total_events || 0) - Number(a.metrics?.total_events || 0)
   );
@@ -826,9 +852,10 @@ async function selectEntity(repoName, { fetchHistory = true } = {}) {
   // Butterfly / Shock outage button + blast radius card
   renderShockInspector(ent);
 
-  // KPI Grid
+  // KPI Grid (clearly badged when Time-Travel is scrubbed to a single month)
   const m = ent.metrics || {};
-  el.inspActivityScore.textContent = `Activity ${ent.visual?.activity_score ?? 50}/100`;
+  el.inspActivityScore.textContent = `Rank #${ent.visual?.rank ?? 1} · ${ent.visual?.share_pct ?? 0}% share`;
+  syncKpiTimeframeState();
   const kpis = [
     ["Total Events", fmtNum(m.total_events)],
     ["Stars", fmtNum(m.stars)],
@@ -1127,11 +1154,23 @@ el.tavilyBtn.addEventListener("click", async () => {
   }
 });
 
+function formatEspressoBadge(res) {
+  const sec = (Number(res.latency_ms || 0) / 1000).toFixed(1);
+  if (res.source === "espresso-cache") {
+    return `Cached SVG (orig. gen: ${sec}s)`;
+  }
+  if (res.source === "espresso-live") {
+    return `Live Espresso (${sec}s)`;
+  }
+  return "Fallback SVG";
+}
+
 function renderLevel3Output(res) {
   const title = res.visual_type === "flowchart" ? "Ecosystem Flowchart" : "ClickHouse Trend Chart";
+  const badge = formatEspressoBadge(res);
   el.level3Output.innerHTML = `
     <div class="level3-toolbar">
-      <span><strong>${escapeHtml(title)}</strong> · ${escapeHtml(res.source)} (${Math.round(res.latency_ms)} ms)</span>
+      <span><strong>${escapeHtml(title)}</strong> · ${escapeHtml(badge)}</span>
       <button id="expandLevel3Btn" class="chip-xs">Expand ⤢</button>
     </div>
     <div class="level3-svg-host">${res.svg}</div>
@@ -1183,7 +1222,11 @@ el.generateLandmarkBtn.addEventListener("click", async () => {
   try {
     await apiJson("/api/espresso/landmark", {
       method: "POST",
-      body: JSON.stringify({ theme: state.theme, slot: ent.landmark_slot }),
+      body: JSON.stringify({
+        theme: state.theme,
+        slot: ent.landmark_slot,
+        landmark_id: ent.landmark?.landmark_id || null,
+      }),
     });
     showToast(`Generated Espresso 3D + SVG landmark for ${ent.label}!`);
     await loadScene(state.sceneId, { preserveSelection: true });
@@ -1201,7 +1244,7 @@ el.generateLandmarkBtn.addEventListener("click", async () => {
 function openVisualModal(res, title) {
   state.currentModalVisual = res;
   el.modalTitle.textContent = `${res.repo_name} — ${title}`;
-  el.modalMeta.textContent = `Source: ${res.source} · Latency: ${Math.round(res.latency_ms)} ms · Text elements: ${res.semantic?.text_count ?? 0}`;
+  el.modalMeta.textContent = `${formatEspressoBadge(res)} · Text elements: ${res.semantic?.text_count ?? 0}`;
   el.modalSvgHost.innerHTML = res.svg;
   el.modalPrompt.textContent = res.prompt || "";
   el.visualModal.classList.remove("hidden");
@@ -1445,14 +1488,28 @@ function stopTimePlay() {
   }
 }
 
+function syncKpiTimeframeState() {
+  const monthIso = activeMonthIso();
+  if (el.kpiGrid) {
+    el.kpiGrid.classList.toggle("is-aggregate-dimmed", Boolean(monthIso));
+  }
+  if (el.inspKpiHeading) {
+    el.inspKpiHeading.textContent = monthIso
+      ? `12m Aggregate (Scrubbed: ${fmtMonthIso(monthIso)})`
+      : "ClickHouse Telemetry (Jun 2025–May 2026)";
+  }
+}
+
 function applyTimelineFrame(rawIdx) {
   const maxIdx = state.timelineMonths.length;
   const idx = Math.max(0, Math.min(maxIdx, Number(rawIdx) || 0));
   state.timeIndex = idx;
   el.timeSlider.value = String(idx);
-  el.timeResetBtn.classList.toggle("active", idx === 0);
+  // Hide Reset 12m chip when already at 12m Summary so "12m Summary" never duplicates
+  el.timeResetBtn.classList.toggle("hidden", idx === 0);
 
   const monthIso = activeMonthIso();
+  const prevMonthIso = idx > 1 ? state.timelineMonths[idx - 2] : null;
   const entities = getAllEntities();
   const { lo, hi } = state.monthLogBounds;
   const span = Math.max(hi - lo, 0.35);
@@ -1465,6 +1522,7 @@ function applyTimelineFrame(rawIdx) {
     if (!node || !lbl) return;
 
     const metricSpan = lbl.querySelector(".bl-metric");
+    const momSlot = lbl.querySelector(".bl-mom-slot");
     if (!monthIso) {
       // Restore 12-month summary proportions
       node.style.setProperty("--scale", String(ent.visual?.height_scale || 1));
@@ -1472,6 +1530,7 @@ function applyTimelineFrame(rawIdx) {
       const ev12 = Number(ent.metrics?.total_events || 0);
       frameTotalEvents += ev12;
       if (metricSpan) metricSpan.textContent = fmtNum(ev12);
+      if (momSlot) momSlot.innerHTML = "";
     } else {
       const mRow = getRepoMonthRow(ent.repo_name, monthIso);
       const ev = Number(mRow?.events || 0);
@@ -1483,6 +1542,21 @@ function applyTimelineFrame(rawIdx) {
       node.style.setProperty("--scale", scale);
       node.style.setProperty("--pulse-dur", `${pulseDur}s`);
       if (metricSpan) metricSpan.textContent = `${fmtNum(ev)}/mo`;
+      if (momSlot) {
+        if (prevMonthIso) {
+          const prevRow = getRepoMonthRow(ent.repo_name, prevMonthIso);
+          const prevEv = Number(prevRow?.events || 0);
+          if (prevEv > 0) {
+            const mom = ((ev - prevEv) / prevEv) * 100;
+            const cls = mom >= 2 ? "up" : mom <= -2 ? "down" : "flat";
+            momSlot.innerHTML = `<span class="bl-mom ${cls}">${mom >= 0 ? "+" : ""}${Math.round(mom)}% MoM</span>`;
+          } else {
+            momSlot.innerHTML = "";
+          }
+        } else {
+          momSlot.innerHTML = "";
+        }
+      }
     }
   });
 
@@ -1500,6 +1574,8 @@ function applyTimelineFrame(rawIdx) {
     if (strong) strong.textContent = fmtNum(frameTotalEvents);
     if (sub) sub.textContent = monthIso ? `${fmtMonthIso(monthIso)} Events` : "12m GitHub Events";
   }
+
+  syncKpiTimeframeState();
 
   // Refresh sparkline active-month dot when a building is selected
   if (state.selectedRepo && state.historyCache.has(state.selectedRepo)) {

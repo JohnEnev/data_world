@@ -24,8 +24,6 @@
             <small>ClickHouse × F13 Espresso</small>
           </span>
         </button>
-
-        <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb navigation"></nav>
       </div>
 
       <div class="topbar-center">
@@ -80,9 +78,10 @@
     <div class="workspace">
       <!-- Isometric Interactive Stage -->
       <main class="stage-pane">
-        <!-- Floating Scene Header Banner -->
+        <!-- Floating Scene Header Banner (includes unclipped breadcrumbs) -->
         <div class="scene-banner">
           <div class="scene-banner-text">
+            <nav id="breadcrumbs" class="breadcrumbs" aria-label="Breadcrumb navigation"></nav>
             <h1 id="sceneTitle">AI Ecosystem</h1>
             <p id="sceneSubtitle">Loading ClickHouse telemetry and F13 Espresso landmarks…</p>
           </div>
@@ -164,7 +163,7 @@
             <span class="dock-title time-title">Time-Travel</span>
             <input id="timeSlider" type="range" min="0" max="24" value="0" aria-label="Time-travel month scrub slider" />
             <span id="timeMonthPill" class="time-month-pill">12m Summary</span>
-            <button id="timeResetBtn" class="chip-xs active" title="Return to 12-month aggregate summary">12m Summary</button>
+            <button id="timeResetBtn" class="chip-xs hidden" title="Return to 12-month aggregate summary">Reset 12m</button>
           </div>
 
           <div class="controls-row">
@@ -247,8 +246,8 @@
             <div class="howto-item">
               <span class="howto-num">2</span>
               <div>
-                <strong>Dive deeper (Level 2 → 3)</strong>
-                <span>Enter Hugging Face or Inference Stack neighborhoods, or generate Espresso charts.</span>
+                <strong id="howtoStep2Title">Dive deeper (Level 2 → 3)</strong>
+                <span id="howtoStep2Body">Enter Hugging Face or Inference Stack neighborhoods, or generate Espresso charts.</span>
               </div>
             </div>
             <div class="howto-item">
@@ -299,7 +298,7 @@
           <!-- ClickHouse KPIs -->
           <section class="insp-section">
             <div class="section-heading">
-              <span>ClickHouse Telemetry (Jun 2025–May 2026)</span>
+              <span id="inspKpiHeading">ClickHouse Telemetry (Jun 2025–May 2026)</span>
               <span id="inspActivityScore" class="mini-pill">Score 92</span>
             </div>
             <div id="inspWindowNote" class="window-note">Mar–May 2026 vs Dec–Feb 2026 · complete months</div>
