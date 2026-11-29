@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,4 +34,14 @@ from server import DataWorldApp, make_handler  # noqa: E402
 
 _db_path, _assets_dir = _prepare_runtime()
 _app = DataWorldApp(db_path=_db_path, assets_dir=_assets_dir, allow_network=True)
-handler = make_handler(_app)
+_BaseHandler = make_handler(_app)
+
+
+class handler(_BaseHandler, BaseHTTPRequestHandler):
+    """Explicit BaseHTTPRequestHandler subclass for Vercel Python function discovery."""
+
+    def do_GET(self) -> None:  # noqa: N802
+        super().do_GET()
+
+    def do_POST(self) -> None:  # noqa: N802
+        super().do_POST()
