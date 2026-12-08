@@ -1,5 +1,10 @@
 # DataWorld Hybrid
 
+![DataWorld: an isometric city of GitHub repos that flips to a medieval kingdom](docs/demo.gif)
+
+**Live demo:** _coming soon — add the deployment URL here after redeploying_
+
+
 **Generative Isometric SimCity for Real-World Data — Powered by ClickHouse (11.2B rows), F13 Espresso Semantic SVGs, and Tavily Web Context.**
 
 DataWorld Hybrid turns live open-source telemetry from ClickHouse's 11.2-billion-row `github.events` table into an interactive, living isometric city. Instead of asking an image model to hallucinate numbers onto a flat raster bitmap, DataWorld composes **data-exact proportions, animated contributor highways, time-travel physics, and outage blast-radius simulations** from single-object **F13 Espresso** semantic vector landmarks paired with pixel-aligned `photo: true` 3D renders.
@@ -18,20 +23,20 @@ DataWorld Hybrid turns live open-source telemetry from ClickHouse's 11.2-billion
    - Espresso generates single-object isometric landmarks (`1024×688` SVG + pixel-aligned transparent RGBA PNG) containing semantic XML comments (`<!--window-->`, `<!--light strip-->`, `<!--colorful panel-->`, `<!--glass facade-->`, `<!--rooftop-->`, `<!--base plinth-->`, `<!--castle wall-->`, `<!--torch-->`, `<!--flag-->`).
    - `svg_compiler.py` preserves those XML comments via `ET.TreeBuilder(insert_comments=True)`, strips unsafe XSS vectors (`<script>`, `on*`, `<foreignObject>`, external/JS URLs), namespaces IDs to prevent inline DOM collisions, and tags each component 1:1 with `data-semantic-part` and CSS role classes (`dw-glow`, `dw-accent`, `dw-roof`, `dw-facade`, `dw-base`).
    - **2D Vector ↔ 3D Photo X-Ray Slider:** Cross-fades every landmark simultaneously between live vector DOM and its pixel-aligned 3D render.
-   - **Live Activity Pulse & Semantic Spotlight:** Pulses `dw-glow` windows/torches at a frequency proportional to ClickHouse activity, tints `dw-accent` panels/flags by complete-month momentum, and spotlights individual semantic parts in one click.
+   - **Live Activity Pulse & Semantic Spotlight:** Pulses `dw-glow` windows/torches at a frequency proportional to ClickHouse activity, tints `dw-accent` panels/flags by growth in share of GitHub activity, and spotlights individual semantic parts in one click.
 
 3. **Two Visual Metaphors (Preserving Full State)**
    - Flip instantly between **Modern Tech City** and **Medieval Kingdom** (12 distinct single-object Espresso landmarks, 6 per theme) while preserving selected repo, ClickHouse telemetry, contributor roads, time-travel position, and breadcrumbs.
 
-4. **24-Month Time-Travel Scrub Bar (`Jun 2024 → May 2026`)**
-   - Play/Pause or scrub across 24 complete months of ClickHouse `github.events` history at **0 ms client latency**. Every tower physically grows/shrinks smoothly, updates its monthly event badge and window pulse rate, and tracks the active month on the Inspector sparkline.
+4. **23-Month Time-Travel Scrub Bar (`Jun 2024 → Apr 2026`)**
+   - Play/Pause or scrub across 23 months of ClickHouse `github.events` history at **0 ms client latency**. Every tower grows/shrinks with its **share of all GitHub activity** that month (toggle to raw event counts), updates its monthly badge and window pulse rate, and tracks the active month on the Inspector sparkline.
 
 5. **⚡ Butterfly / Shock Mode ("Simulate Outage")**
    - Toggle any tower offline to black out its semantic `dw-glow` SVG windows live in the DOM, turn connected ClickHouse shared-contributor roads into crimson/amber alert corridors, highlight every impacted neighbor (`⚠ N devs`), and compute a live **Shock Blast Radius Card** (`% of scene activity offline` + `shared contributors disrupted`).
 
 6. **ClickHouse Transparency & Web Context (Tavily)**
    - Collapsible bottom **ClickHouse SQL Console** showing exact SQL, server-side **ClickHouse Engine time** (`statistics.elapsed`), rows scanned (`statistics.rows_read`), and one-click SQL copy.
-   - **Context from the Web (Tavily)** fetches clean, HTML-stripped, 2–3 bullet engineering milestone summaries anchored to the repository's ClickHouse peak and latest complete month.
+   - **Context from the Web (Tavily)** fetches clean, HTML-stripped, 2–3 bullet engineering milestone summaries anchored to the repository's ClickHouse peak and latest analysed month.
 
 ---
 
@@ -49,7 +54,9 @@ flowchart LR
 
 ### ClickHouse Query Optimization (`clickhouse_client.py`)
 - `github.events` uses sorting key `(event_type, repo_name, toDate(created_at))`. Every query filters on `event_type IN ('WatchEvent', 'PullRequestEvent', 'PushEvent', 'IssuesEvent', 'ForkEvent', 'ReleaseEvent')` AND `repo_name IN (...)` so ClickHouse hits its primary index in **tens of milliseconds**.
-- All time windows clamp to complete ingestion months (`2024-06-01` through `2026-05-31`, with 90-day momentum comparing `Mar–May 2026` vs `Dec 2025–Feb 2026`) so partial ingestion tails never distort growth metrics.
+- **Analysis window: `2024-06-01` through `2026-04-30`**, with 3-month momentum comparing `Feb–Apr 2026` vs `Nov 2025–Jan 2026`. A month counts as complete only if every day is present *and* platform-wide volume is at least 60% of the trailing six-month median (`assess_months()`); April 2026 is the last month that passes (May 2026 is at ~43% of trend; Jun–Aug 2026 are nearly empty).
+- **Caveat: the playground copy of `github.events` shrinks over time** (e.g. platform-wide stars fall from 6.4M/month in Jun 2024 to 2.0M in Mar 2026), so raw counts decline for almost every repo. Headline growth is therefore **relative to the platform**: each event type (stars, PRs, issues, forks, releases) is measured against the same type platform-wide, and the five shares are combined with fixed reference weights, giving a repo's *share of GitHub activity* and its change. Raw counts and the raw change are still shown next to it. `PushEvent` cannot be baselined platform-wide (it exceeds the playground's 1B-row read cap, which truncates silently), so pushes are shown but excluded from the share metric.
+- Custom repos resolve case-insensitively (`Anthropics/Claude-Code` → `anthropics/claude-code`) and return a clear error when a repo has no events in the window.
 - Automatically merges `ggerganov/llama.cpp` → `ggml-org/llama.cpp` in SQL for continuous history across the organization rename, and validates custom user repos against `^[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,100}$`.
 
 ---
@@ -59,7 +66,7 @@ flowchart LR
 | Layer / Partner | Technology & Role |
 | :--- | :--- |
 | **F13 Espresso API** | OpenAI-compatible `POST /v1/chat/completions` (`model: "espresso"`). Generates 12 single-object isometric vector landmarks (`photo: true`, semantic XML comments `<!--window-->`, `<!--light strip-->`, `<!--colorful panel-->`) plus on-demand Level-3 **line charts** and **ecosystem flowcharts** with automatic `429 Retry-After` pacing. |
-| **ClickHouse** | Public ClickHouse SQL Playground (`github.events`, **11.2B rows**, sorting key `(event_type, repo_name, toDate(created_at))`) — real-time repo metrics, shared-contributor road graphs, 24-month time-travel histories, and live custom `owner/repo` queries reporting true server-side engine time (`statistics.elapsed`) and `rows_read`. |
+| **ClickHouse** | Public ClickHouse SQL Playground (`github.events`, **11.2B rows**, sorting key `(event_type, repo_name, toDate(created_at))`) — real-time repo metrics, shared-contributor road graphs, 23-month time-travel histories, and live custom `owner/repo` queries reporting true server-side engine time (`statistics.elapsed`) and `rows_read`. |
 | **Tavily Search API** | `POST https://api.tavily.com/search` (`include_answer: true`, `max_results: 4`) — fetches HTML-scrubbed engineering release & milestone context anchored to each repository's ClickHouse peak and latest complete month. |
 | **Backend** | Pure **Python 3.13** stdlib (`http.server.ThreadingHTTPServer`, `concurrent.futures`, `sqlite3`, `urllib.request`, `xml.etree.ElementTree`, `json`). **Zero `pip install` required.** |
 | **Frontend** | Vanilla **HTML5**, modern **CSS3** custom properties & animations, and **ES-module JavaScript** (`static/index.html`, `static/styles.css`, `static/app.js`) with inline sanitized SVG DOM manipulation. **Zero `npm install` or build step required.** |
@@ -74,8 +81,8 @@ flowchart LR
 | `GET /` | Serves the DataWorld interactive web application |
 | `GET /api/health` | Server health, ClickHouse target, cached landmark counts (`city` / `medieval`), API key status |
 | `GET /api/scenes` | Lists all worlds, child neighborhoods (`root_worlds`, `scenes`), and themes |
-| `GET /api/scene/<scene_id>?theme=city\|medieval` | Returns ClickHouse metrics, shared-contributor roads, 24-month `monthly_totals` for Time-Travel, compiled semantic SVG landmarks + aligned PNG URLs, and SQL telemetry |
-| `GET /api/entity/<owner>/<repo>/history` | 24-month ClickHouse activity history (`Jun 2024 – May 2026`) + SQL & engine timing |
+| `GET /api/scene/<scene_id>?theme=city\|medieval` | Returns ClickHouse metrics, shared-contributor roads, 23-month `monthly_totals` (with `share_ppm`) for Time-Travel, compiled semantic SVG landmarks + aligned PNG URLs, and SQL telemetry |
+| `GET /api/entity/<owner>/<repo>/history` | 23-month ClickHouse activity history (`Jun 2024 – Apr 2026`) incl. per-month `share_ppm` + SQL & engine timing |
 | `POST /api/entity/custom` | Queries ClickHouse live for any custom GitHub `owner/repo` and its shared-contributor roads against the active scene |
 | `POST /api/tavily/explain` | Fetches Tavily milestone bullets + clickable citations anchored to ClickHouse peak/latest months |
 | `POST /api/espresso/visual` | Generates/serves Level-3 Espresso **line chart** or **ecosystem flowchart** SVG |
@@ -102,10 +109,20 @@ CLICKHOUSE_URL=https://sql-clickhouse.clickhouse.com
 CLICKHOUSE_USER=demo
 CLICKHOUSE_PASSWORD=
 CLICKHOUSE_DATABASE=default
+
+# Deployment / safety (all optional)
+ADMIN_TOKEN=            # only requests with a matching X-Admin-Token header may use force_refresh / ?refresh=1
+SITE_URL=               # absolute origin for og:/twitter: tags (otherwise derived from the request Host)
+ESPRESSO_TIMEOUT_S=50   # total live-Espresso budget per call; keep below Vercel maxDuration (60s)
+DW_RL_HEAVY=40/60       # per-IP POST / heavy route limit (calls/seconds)
+DW_RL_PAID_IP=8/600     # per-IP live Espresso/Tavily calls
+DW_RL_PAID_GLOBAL=80/3600  # live Espresso/Tavily calls per instance
 ```
 
+**Credit protection:** `force_refresh` is ignored unless the request carries a matching `X-Admin-Token`; Espresso/Tavily prompts are built server-side from the repo id and ClickHouse data (client-sent labels, metrics and roads are ignored); live paid calls are rate limited per IP and per instance and cached results always keep working.
+
 ### 2. Prewarm ClickHouse & F13 Espresso Assets *(Optional — prewarmed assets are included!)*
-Prewarms all 4 scenes (`ai-ecosystem`, `huggingface`, `inference-stack`, `database-ecosystem`), 24-month histories for all 20 unique repos, all 12 `photo: true` Espresso landmarks (paced 1.5s apart to respect 2 req/s limits), and 2 Level-3 Espresso visuals:
+Prewarms all 4 scenes (`ai-ecosystem`, `huggingface`, `inference-stack`, `database-ecosystem`), 23-month histories for all 20 unique repos, plus the platform-wide baseline, all 12 `photo: true` Espresso landmarks (paced 1.5s apart to respect 2 req/s limits), and 2 Level-3 Espresso visuals:
 
 ```bash
 python3 prewarm.py --update-fallback

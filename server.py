@@ -629,6 +629,28 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(raw)
 
+        def _site_url(self) -> str:
+            """Absolute origin for og:/twitter: tags (SITE_URL env wins, else derived from the request)."""
+            env = os.environ.get("SITE_URL", "").strip().rstrip("/")
+            if env.startswith(("http://", "https://")):
+                return env
+            host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host") or "localhost").split(",")[0].strip()
+            host = re.sub(r"[^A-Za-z0-9.:\-\[\]]", "", host)[:100] or "localhost"
+            proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip()
+            if proto not in ("http", "https"):
+                proto = "http" if host.startswith(("localhost", "127.", "[::1]")) else "https"
+            return f"{proto}://{host}"
+
+        def _send_index(self) -> None:
+            html = (STATIC_DIR / "index.html").read_text(encoding="utf-8").replace("%%SITE_URL%%", self._site_url())
+            data = html.encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+
         def _send_file(self, base_dir: Path, rel_path: str, max_age: int = 60) -> None:
             clean_rel = urllib.parse.unquote(rel_path).lstrip("/")
             candidate = (base_dir / clean_rel).resolve()
@@ -667,7 +689,11 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
             try:
                 admin = self._begin_request()
                 if path in ("/", "/index.html"):
-                    self._send_file(STATIC_DIR, "index.html", max_age=0)
+                    self._send_index()
+                    return
+
+                if path == "/favicon.ico":
+                    self._send_file(STATIC_DIR, "favicon.svg", max_age=86400)
                     return
 
                 if path.startswith("/static/"):

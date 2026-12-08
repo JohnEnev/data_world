@@ -282,6 +282,26 @@ class TestHttpServerOffline(unittest.TestCase):
             self.assertIn(expected_ct, ctype)
             self.assertGreater(len(body), 500)
 
+    def test_social_meta_favicon_and_og_image(self) -> None:
+        import struct
+
+        st, body, _ = self._dispatch("GET", "/", headers={"Host": "dataworld.example.com", "X-Forwarded-Proto": "https"})
+        html = body.decode("utf-8")
+        self.assertEqual(st, 200)
+        self.assertIn('property="og:image" content="https://dataworld.example.com/static/og.png"', html)
+        self.assertIn('name="twitter:card" content="summary_large_image"', html)
+        self.assertIn('rel="icon"', html)
+        self.assertNotIn("%%SITE_URL%%", html)
+        st, png, ctype = self._get("/static/og.png")
+        self.assertEqual((st, ctype), (200, "image/png"))
+        self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(struct.unpack(">II", png[16:24]), (1200, 630))
+        st, svg, ctype = self._get("/favicon.ico")
+        self.assertEqual(st, 200)
+        self.assertIn("svg", ctype)
+        gif = DATAWORLD_DIR / "docs" / "demo.gif"
+        self.assertTrue(gif.exists() and gif.stat().st_size < 5_000_000)
+
     def test_health_and_scenes_endpoints(self) -> None:
         st, raw, _ = self._get("/api/health")
         self.assertEqual(st, 200)
