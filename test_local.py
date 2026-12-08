@@ -574,5 +574,40 @@ class TestHttpServerOffline(unittest.TestCase):
             ET.fromstring(vis["svg"])
 
 
+class TestCacheStoreConcurrency(unittest.TestCase):
+    def test_concurrent_writers_and_readers_do_not_hang_or_fail(self) -> None:
+        import threading
+        from cache_store import CacheStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "c.db"
+            a, b = CacheStore(db), CacheStore(db)  # two stores = two connections on one file
+            errors: list[str] = []
+
+            def work(i: int) -> None:
+                try:
+                    st = a if i % 2 else b
+                    for j in range(40):
+                        st.set_clickhouse(f"k{i}_{j % 4}", [i, j], "SELECT 1", 1.0)
+                        self.assertIsNotNone(st.get_clickhouse(f"k{i}_{j % 4}"))
+                        st.set_tavily(f"t{i}", "q", {"j": j})
+                        st.stats()
+                except Exception as exc:  # pragma: no cover - failure path
+                    errors.append(repr(exc))
+
+            threads = [threading.Thread(target=work, args=(i,), daemon=True) for i in range(12)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=30)
+            self.assertFalse(any(t.is_alive() for t in threads), "cache writers hung")
+            self.assertEqual(errors, [])
+            self.assertEqual(a.stats()["clickhouse_entries"], 12 * 4)
+            a.checkpoint()
+            a.close()
+            b.close()
+            a.close()  # idempotent
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
