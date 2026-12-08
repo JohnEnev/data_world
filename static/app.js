@@ -23,8 +23,9 @@ const state = {
   customEntities: new Map(), // sceneId -> array of custom entities
   customRoads: new Map(),    // sceneId -> array of custom roads
   monthlyTotals: {},         // repo_name -> [{month, events, stars, prs, actors}]
-  timelineMonths: [],        // ["2024-06-01", ..., "2026-05-01"]
+  timelineMonths: [],        // ["2024-06-01", ..., "2026-04-01"]
   monthLogBounds: { lo: 1.5, hi: 4.5 },
+  timeMetric: "share",       // "share" = share of GitHub activity, "raw" = raw event counts
   timeIndex: 0,              // 0 = 12m summary, 1..N = timelineMonths[idx - 1]
   timeTimer: null,
   offlineRepos: new Set(),   // Butterfly / Shock outage simulation
@@ -49,6 +50,7 @@ const el = {
   timeSlider: document.getElementById("timeSlider"),
   timeMonthPill: document.getElementById("timeMonthPill"),
   timeResetBtn: document.getElementById("timeResetBtn"),
+  timeMetricBtn: document.getElementById("timeMetricBtn"),
   viewport: document.getElementById("viewport"),
   worldTransform: document.getElementById("worldTransform"),
   cityStage: document.getElementById("cityStage"),
@@ -139,6 +141,24 @@ function fmtNum(n) {
   return String(num);
 }
 
+// ppm of platform-wide activity -> readable percentage of all GitHub activity
+function fmtShare(ppm) {
+  const pct = Number(ppm || 0) / 1e4;
+  if (pct <= 0) return "0%";
+  const digits = pct >= 1 ? 2 : pct >= 0.1 ? 3 : pct >= 0.01 ? 4 : 5;
+  return `${pct.toFixed(digits)}%`;
+}
+
+function windowText() {
+  const w = state.sceneData?.scene?.window || {};
+  return {
+    recent: w.recent || "Feb–Apr 2026",
+    prior: w.prior || "Nov 2025–Jan 2026",
+    year: w.year || "May 2025–Apr 2026",
+    history: w.history || "Jun 2024–Apr 2026",
+  };
+}
+
 function fmtGrowth(pct) {
   const v = Number(pct || 0);
   return `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
@@ -204,6 +224,24 @@ function activeMonthIso() {
   return state.timelineMonths[state.timeIndex - 1];
 }
 
+// log-scale value used for tower height while time-travelling (share-of-GitHub by default)
+function monthLog(row) {
+  if (state.timeMetric === "raw") return Math.log10(Math.max(Number(row?.events || 0), 5) + 1);
+  return Math.log10(Math.max(Number(row?.share_ppm || 0), 0.5) + 1);
+}
+
+function recomputeMonthLogBounds() {
+  const logs = [];
+  Object.values(state.monthlyTotals).forEach((rows) => {
+    if (Array.isArray(rows)) rows.forEach((r) => logs.push(monthLog(r)));
+  });
+  if (logs.length > 0) {
+    const lo = Math.min(...logs);
+    const hi = Math.max(...logs);
+    state.monthLogBounds = { lo, hi: Math.max(hi, lo + 0.35) };
+  }
+}
+
 function getRepoMonthRow(repoName, monthIso) {
   if (!monthIso) return null;
   const rows = state.monthlyTotals[repoName] || state.historyCache.get(repoName) || [];
@@ -241,7 +279,7 @@ async function loadScene(sceneId, { preserveSelection = false, refresh = false }
       btn.classList.toggle("active", btn.dataset.worldBtn === activeWorld);
     });
 
-    // Hydrate 24-month Time-Travel timeline & pre-warm local sparkline cache (0 ms scrub)
+    // Hydrate 23-month Time-Travel timeline & pre-warm local sparkline cache (0 ms scrub)
     state.monthlyTotals = data.monthly_totals || {};
     state.timelineMonths = data.timeline_months || [];
     const allMonthLogs = [];
@@ -249,7 +287,7 @@ async function loadScene(sceneId, { preserveSelection = false, refresh = false }
       if (Array.isArray(rows) && rows.length > 0) {
         state.historyCache.set(repo, rows);
         rows.forEach((r) => {
-          allMonthLogs.push(Math.log10(Math.max(Number(r.events || 0), 5) + 1));
+          allMonthLogs.push(monthLog(r));
         });
       }
     });
@@ -778,7 +816,7 @@ function renderInspectorEmpty() {
     if (state.sceneId === "database-ecosystem") {
       el.howtoStep2Title.textContent = "Inspect, simulate & time-travel";
       el.howtoStep2Body.textContent =
-        "Click any database tower to inspect telemetry, simulate an outage, or scrub 24 months of history.";
+        "Click any database tower to inspect telemetry, simulate an outage, or scrub 23 months of history.";
     } else {
       el.howtoStep2Title.textContent = "Dive deeper (Level 2 → 3)";
       el.howtoStep2Body.textContent =
@@ -830,12 +868,21 @@ async function selectEntity(repoName, { fetchHistory = true } = {}) {
   applyFocusState();
 
   // Header
-  const windowLabel = state.sceneData?.scene?.window_label || "Mar–May 2026 vs Dec–Feb 2026 · complete months";
+  const win = windowText();
+  const vis = ent.visual || {};
+  const windowLabel = `${win.recent} vs ${win.prior} · share of all GitHub activity (stars, PRs, issues, forks, releases)`;
   el.inspRole.textContent = ent.role || "Repository";
-  el.inspGrowthBadge.textContent = `${fmtGrowth(ent.visual?.growth_pct)} (Mar–May vs Dec–Feb)`;
-  el.inspGrowthBadge.title = windowLabel;
+  el.inspGrowthBadge.textContent = `${fmtGrowth(vis.growth_pct)} share vs GitHub`;
+  el.inspGrowthBadge.title =
+    `${windowLabel}. Raw event count change: ${fmtGrowth(vis.raw_growth_pct)}; ` +
+    `all of GitHub in this dataset: ${fmtGrowth(vis.platform_growth_pct)}.`;
   el.inspGrowthBadge.className = `growth-badge ${ent.visual?.growth_tier || "steady"}`;
-  if (el.inspWindowNote) el.inspWindowNote.textContent = windowLabel;
+  if (el.inspWindowNote) {
+    el.inspWindowNote.textContent =
+      `${win.recent} vs ${win.prior}: share of GitHub activity ${fmtGrowth(vis.growth_pct)}. ` +
+      `Raw events ${fmtGrowth(vis.raw_growth_pct)}, but the ClickHouse copy of all GitHub shrank ${fmtGrowth(vis.platform_growth_pct)} ` +
+      `over the same months, so raw counts understate repos.`;
+  }
   el.inspName.textContent = ent.label;
   el.inspRepoLink.textContent = `${ent.repo_name} ↗`;
   el.inspRepoLink.href = `https://github.com/${ent.repo_name}`;
@@ -854,7 +901,7 @@ async function selectEntity(repoName, { fetchHistory = true } = {}) {
 
   // KPI Grid (clearly badged when Time-Travel is scrubbed to a single month)
   const m = ent.metrics || {};
-  el.inspActivityScore.textContent = `Rank #${ent.visual?.rank ?? 1} · ${ent.visual?.share_pct ?? 0}% share`;
+  el.inspActivityScore.textContent = `Rank #${ent.visual?.rank ?? 1} · ${ent.visual?.share_pct ?? 0}% of scene`;
   syncKpiTimeframeState();
   const kpis = [
     ["Total Events", fmtNum(m.total_events)],
@@ -863,6 +910,9 @@ async function selectEntity(repoName, { fetchHistory = true } = {}) {
     ["Pushes", fmtNum(m.pushes)],
     ["Issues", fmtNum(m.issues)],
     ["Contributors", fmtNum(m.unique_actors)],
+    ["Share of GitHub", fmtShare(m.share_ppm)],
+    ["Share growth", fmtGrowth(vis.growth_pct)],
+    ["Raw growth", fmtGrowth(vis.raw_growth_pct)],
   ];
   el.kpiGrid.innerHTML = kpis
     .map(
@@ -1049,7 +1099,7 @@ function renderSparkline(history) {
   el.sparklineBox.innerHTML = `
     <div class="spark-meta-row">
       <span id="sparkHoverMonth">${scrubbedIso ? `Time-Travel: ${escapeHtml(fmtMonthIso(scrubbedIso))}` : `${escapeHtml(pts[0].month)} → ${escapeHtml(latest.month)}`}</span>
-      <strong id="sparkHoverVal">${scrubbedIso ? fmtNum(activePt.val) : `Latest: ${fmtNum(latest.val)}`} ${escapeHtml(metric)}</strong>
+      <strong id="sparkHoverVal">${scrubbedIso ? fmtNum(activePt.val) : `Latest: ${fmtNum(latest.val)}`} ${escapeHtml(metric === "share_ppm" ? "ppm of GitHub" : metric)}</strong>
     </div>
     <svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
       <defs>
@@ -1468,7 +1518,7 @@ el.semanticFilterChips.querySelectorAll("[data-sem-filter]").forEach((btn) => {
 });
 
 // ============================================================================
-// Time-Travel Scrub Bar (Jun 2024 -> May 2026 + Play/Pause)
+// Time-Travel Scrub Bar (Jun 2024 -> Apr 2026 + Play/Pause)
 // ============================================================================
 function stopTimePlay() {
   if (state.timeTimer) {
@@ -1489,7 +1539,7 @@ function syncKpiTimeframeState() {
   if (el.inspKpiHeading) {
     el.inspKpiHeading.textContent = monthIso
       ? `12m Aggregate (Scrubbed: ${fmtMonthIso(monthIso)})`
-      : "ClickHouse Telemetry (Jun 2025–May 2026)";
+      : `ClickHouse Telemetry (${windowText().year})`;
   }
 }
 
@@ -1528,7 +1578,7 @@ function applyTimelineFrame(rawIdx) {
       const mRow = getRepoMonthRow(ent.repo_name, monthIso);
       const ev = Number(mRow?.events || 0);
       frameTotalEvents += ev;
-      const lv = Math.log10(Math.max(ev, 5) + 1);
+      const lv = monthLog(mRow);
       const norm = Math.max(0, Math.min(1, (lv - lo) / span));
       const scale = (0.72 + norm * 0.56).toFixed(3);
       const pulseDur = (3.6 - norm * 2.5).toFixed(2);
@@ -1538,11 +1588,13 @@ function applyTimelineFrame(rawIdx) {
       if (momSlot) {
         if (prevMonthIso) {
           const prevRow = getRepoMonthRow(ent.repo_name, prevMonthIso);
-          const prevEv = Number(prevRow?.events || 0);
-          if (prevEv > 0) {
-            const mom = ((ev - prevEv) / prevEv) * 100;
+          const useShare = state.timeMetric !== "raw";
+          const prevVal = Number(useShare ? prevRow?.share_ppm : prevRow?.events) || 0;
+          const curVal = Number(useShare ? mRow?.share_ppm : mRow?.events) || 0;
+          if (prevVal > 0) {
+            const mom = ((curVal - prevVal) / prevVal) * 100;
             const cls = mom >= 2 ? "up" : mom <= -2 ? "down" : "flat";
-            momSlot.innerHTML = `<span class="bl-mom ${cls}">${mom >= 0 ? "+" : ""}${Math.round(mom)}% MoM</span>`;
+            momSlot.innerHTML = `<span class="bl-mom ${cls}" title="${useShare ? "Change in share of all GitHub activity" : "Change in raw events"}">${mom >= 0 ? "+" : ""}${Math.round(mom)}% MoM${useShare ? " share" : ""}</span>`;
           } else {
             momSlot.innerHTML = "";
           }
@@ -1575,6 +1627,13 @@ function applyTimelineFrame(rawIdx) {
     renderSparkline(state.historyCache.get(state.selectedRepo));
   }
 }
+
+el.timeMetricBtn.addEventListener("click", () => {
+  state.timeMetric = state.timeMetric === "share" ? "raw" : "share";
+  el.timeMetricBtn.textContent = state.timeMetric === "share" ? "Share of GitHub" : "Raw events";
+  recomputeMonthLogBounds();
+  applyTimelineFrame(state.timeIndex);
+});
 
 el.timeSlider.addEventListener("input", (ev) => {
   stopTimePlay();

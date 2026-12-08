@@ -159,11 +159,12 @@
         <!-- Floating Bottom-Left Time-Travel + F13 Vector Superpower Control Dock -->
         <div class="control-dock" aria-label="Time-travel, vector, and telemetry controls">
           <div class="timetravel-row">
-            <button id="timePlayBtn" class="time-play-btn" title="Play / Pause 24-month ClickHouse time-travel">▶ Play</button>
+            <button id="timePlayBtn" class="time-play-btn" title="Play / Pause 23-month ClickHouse time-travel">▶ Play</button>
             <span class="dock-title time-title">Time-Travel</span>
-            <input id="timeSlider" type="range" min="0" max="24" value="0" aria-label="Time-travel month scrub slider" />
+            <input id="timeSlider" type="range" min="0" max="23" value="0" aria-label="Time-travel month scrub slider" />
             <span id="timeMonthPill" class="time-month-pill">12m Summary</span>
             <button id="timeResetBtn" class="chip-xs hidden" title="Return to 12-month aggregate summary">Reset 12m</button>
+            <button id="timeMetricBtn" class="chip-xs" title="Tower height follows each repo's share of all GitHub activity (adjusts for the shrinking ClickHouse copy). Click for raw event counts.">Share of GitHub</button>
           </div>
 
           <div class="controls-row">
@@ -185,7 +186,7 @@
             <div class="dock-divider"></div>
 
             <div class="dock-section">
-              <label class="toggle-pill" title="Pulse SVG windows/lights by ClickHouse activity & tint accents by 90-day growth">
+              <label class="toggle-pill" title="Pulse SVG windows/lights by ClickHouse activity & tint accents by growth in share of GitHub activity">
                 <input id="pulseToggle" type="checkbox" checked />
                 <span class="toggle-track"></span>
                 <span>Live Activity Pulse</span>
@@ -298,22 +299,23 @@
           <!-- ClickHouse KPIs -->
           <section class="insp-section">
             <div class="section-heading">
-              <span id="inspKpiHeading">ClickHouse Telemetry (Jun 2025–May 2026)</span>
+              <span id="inspKpiHeading">ClickHouse Telemetry (May 2025–Apr 2026)</span>
               <span id="inspActivityScore" class="mini-pill">Score 92</span>
             </div>
-            <div id="inspWindowNote" class="window-note">Mar–May 2026 vs Dec–Feb 2026 · complete months</div>
+            <div id="inspWindowNote" class="window-note">Feb–Apr 2026 vs Nov 2025–Jan 2026 · share of GitHub activity</div>
             <div id="kpiGrid" class="kpi-grid"></div>
           </section>
 
           <!-- Monthly Trend Sparkline -->
           <section class="insp-section">
             <div class="section-heading">
-              <span>Monthly History (Jun 2024–May 2026)</span>
+              <span>Monthly History (Jun 2024–Apr 2026)</span>
               <div class="spark-tabs" id="sparkTabs">
                 <button class="tab-xs active" data-spark-metric="events">Events</button>
                 <button class="tab-xs" data-spark-metric="stars">Stars</button>
                 <button class="tab-xs" data-spark-metric="prs">PRs</button>
                 <button class="tab-xs" data-spark-metric="actors">Actors</button>
+                <button class="tab-xs" data-spark-metric="share_ppm" title="Share of all GitHub activity, parts per million">Share</button>
               </div>
             </div>
             <div id="sparklineBox" class="sparkline-box">
