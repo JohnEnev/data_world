@@ -2,7 +2,7 @@
 
 ![DataWorld: an isometric city of GitHub repos that flips to a medieval kingdom](docs/demo.gif)
 
-**Live demo:** _coming soon — add the deployment URL here after redeploying_
+**Live demo:** https://dataworld-psi.vercel.app
 
 
 **Generative Isometric SimCity for Real-World Data — Powered by ClickHouse (11.2B rows), F13 Espresso Semantic SVGs, and Tavily Web Context.**
