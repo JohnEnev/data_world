@@ -139,7 +139,7 @@ def main() -> int:
     load_dotenv()
     cache = CacheStore()
     ch = ClickHouseClient(cache=cache, allow_network=True)
-    espresso = EspressoClient(cache=cache, allow_network=True, min_interval_s=args.delay)
+    espresso = EspressoClient(cache=cache, allow_network=True, min_interval_s=args.delay, timeout_s=300)
 
     t0 = time.monotonic()
     if not args.skip_clickhouse:

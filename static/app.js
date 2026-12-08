@@ -1138,10 +1138,6 @@ el.tavilyBtn.addEventListener("click", async () => {
       method: "POST",
       body: JSON.stringify({
         repo_name: ent.repo_name,
-        label: ent.label,
-        metrics: ent.metrics,
-        peak_month: peakMonth,
-        latest_month: latestMonth,
       }),
     });
     state.tavilyCache.set(ent.repo_name, res);
@@ -1191,11 +1187,8 @@ async function triggerLevel3(visualType) {
       method: "POST",
       body: JSON.stringify({
         repo_name: ent.repo_name,
-        label: ent.label,
         visual_type: visualType,
         scene_id: state.sceneId,
-        metrics: ent.metrics,
-        roads: getAllRoads(),
       }),
     });
     state.level3Cache.set(`${ent.repo_name}:${visualType}`, res);

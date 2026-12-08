@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
+import ratelimit
 from cache_store import CacheStore, load_dotenv
 
 TAVILY_ENDPOINT = "https://api.tavily.com/search"
@@ -238,7 +239,15 @@ class TavilyClient:
             if cached:
                 return {**cached, "source": "cache"}
 
+        gate_err: str | None = None
         if self.allow_network and self.api_key:
+            try:
+                ratelimit.check_paid()
+            except ratelimit.RateLimitError as exc:
+                gate_err = str(exc)
+        if gate_err:
+            err_msg = gate_err
+        elif self.allow_network and self.api_key:
             payload = {
                 "api_key": self.api_key,
                 "query": query,

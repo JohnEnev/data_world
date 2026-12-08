@@ -5,6 +5,8 @@ and re-exported landmark prompts & fallback snapshot helpers.
 
 from __future__ import annotations
 
+import zlib
+
 import json
 from pathlib import Path
 from typing import Any
@@ -376,7 +378,7 @@ def find_entity_meta(repo_name: str) -> dict[str, Any]:
         "repo_name": repo_name,
         "label": short,
         "role": "Custom GitHub Repository",
-        "landmark_slot": abs(hash(repo_name)) % 6,
+        "landmark_slot": zlib.crc32(repo_name.encode("utf-8")) % 6,
         "iso_slot": 6,
         "child_scene": None,
         "child_label": None,

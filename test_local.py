@@ -353,6 +353,196 @@ class TestHttpServerOffline(unittest.TestCase):
         self.assertEqual(st, 400)
         self.assertIn("error", err)
 
+    # ---- Credit lockdown -------------------------------------------------
+    def _post_hdr(self, path: str, body: dict, headers: dict | None = None) -> tuple[int, dict]:
+        raw = json.dumps(body).encode("utf-8")
+        st, data, _ = self._dispatch(
+            "POST", path, body=raw, headers={"Content-Type": "application/json", **(headers or {})}
+        )
+        return st, json.loads(data.decode("utf-8"))
+
+    def test_force_refresh_ignored_without_admin_token(self) -> None:
+        import os
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        seen: list[dict] = []
+        orig_l3, orig_lm = self.app.espresso.generate_level3_visual, self.app.espresso.get_landmark
+
+        def fake_l3(**kw):
+            seen.append(("l3", kw["force_refresh"], kw["label"], kw["metrics"].get("repo_name")))
+            return orig_l3(**{**kw, "force_refresh": False})
+
+        def fake_lm(**kw):
+            seen.append(("lm", kw.get("force_refresh")))
+            return orig_lm(**{**kw, "generate_if_missing": False, "force_refresh": False})
+
+        self.app.espresso.generate_level3_visual = fake_l3
+        self.app.espresso.get_landmark = fake_lm
+        os.environ["ADMIN_TOKEN"] = "s3cret-test-token"
+        try:
+            body = {"repo_name": "vllm-project/vllm", "visual_type": "chart", "force_refresh": True,
+                    "label": "EVIL <prompt injection>", "metrics": {"repo_name": "evil/evil", "total_events": 999}}
+            st, _ = self._post_hdr("/api/espresso/visual", body)
+            self.assertEqual(st, 200)
+            st, _ = self._post_hdr("/api/espresso/visual", body, {"X-Admin-Token": "wrong"})
+            self.assertEqual(st, 200)
+            st, _ = self._post_hdr("/api/espresso/visual", body, {"X-Admin-Token": "s3cret-test-token"})
+            self.assertEqual(st, 200)
+            self.assertEqual([x[1] for x in seen], [False, False, True])
+            # Client-supplied label/metrics never reach the Espresso prompt inputs
+            for _, _, label, metric_repo in seen:
+                self.assertEqual(label, "vLLM")
+                self.assertEqual(metric_repo, "vllm-project/vllm")
+
+            seen.clear()
+            self._post_hdr("/api/espresso/landmark", {"theme": "city", "slot": 1, "force_refresh": True})
+            self._post_hdr("/api/espresso/landmark", {"theme": "city", "slot": 1, "force_refresh": True},
+                           {"X-Admin-Token": "s3cret-test-token"})
+            self.assertEqual([x[1] for x in seen], [False, True])
+        finally:
+            os.environ.pop("ADMIN_TOKEN", None)
+            self.app.espresso.generate_level3_visual = orig_l3
+            self.app.espresso.get_landmark = orig_lm
+
+    def test_admin_token_unset_never_grants_admin(self) -> None:
+        import os
+        import ratelimit
+
+        os.environ.pop("ADMIN_TOKEN", None)
+        self.assertFalse(ratelimit.is_admin_token(""))
+        self.assertFalse(ratelimit.is_admin_token("anything"))
+        os.environ["ADMIN_TOKEN"] = "abc"
+        try:
+            self.assertTrue(ratelimit.is_admin_token("abc"))
+            self.assertFalse(ratelimit.is_admin_token("abd"))
+        finally:
+            os.environ.pop("ADMIN_TOKEN", None)
+
+    def test_tavily_peak_month_is_server_derived(self) -> None:
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        captured: dict = {}
+        orig = self.app.tavily.explain_repo
+
+        def fake(**kw):
+            captured.update(kw)
+            return orig(**kw)
+
+        self.app.tavily.explain_repo = fake
+        try:
+            st, _ = self._post_hdr(
+                "/api/tavily/explain",
+                {"repo_name": "vllm-project/vllm", "peak_month": "1999-01", "latest_month": "1999-02",
+                 "label": "x", "metrics": {"total_events": 1}, "force_refresh": True},
+            )
+            self.assertEqual(st, 200)
+            self.assertNotEqual(captured["peak_month"], "1999-01")
+            self.assertRegex(captured["peak_month"], r"^20\d\d-\d\d$")
+            self.assertFalse(captured["force_refresh"])
+            self.assertEqual(captured["label"], "vLLM")
+            self.assertGreater(captured["metrics"]["total_events"], 1)
+        finally:
+            self.app.tavily.explain_repo = orig
+
+    def test_existing_repos_capped(self) -> None:
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        captured: dict = {}
+        orig = self.app.ch.get_shared_contributor_roads
+
+        def fake(repos, scene_id=None, force_refresh=False):
+            captured["repos"] = list(repos)
+            return orig(repos, scene_id, force_refresh)
+
+        self.app.ch.get_shared_contributor_roads = fake
+        try:
+            peers = [f"org{i}/repo{i}" for i in range(60)]
+            st, _ = self._post_hdr(
+                "/api/entity/custom",
+                {"repo_name": "openai/whisper", "scene_id": "ai-ecosystem", "existing_repos": peers},
+            )
+            self.assertEqual(st, 200)
+            self.assertLessEqual(len(captured["repos"]), 13)
+            self.assertIn("openai/whisper", captured["repos"])
+        finally:
+            self.app.ch.get_shared_contributor_roads = orig
+
+    def test_rate_limiter_and_http_429(self) -> None:
+        import os
+        import ratelimit
+
+        rl = ratelimit.RateLimiter()
+        self.assertEqual(rl.hit("b", "ip", 2, 10, now=100.0), 0)
+        self.assertEqual(rl.hit("b", "ip", 2, 10, now=101.0), 0)
+        self.assertGreater(rl.hit("b", "ip", 2, 10, now=102.0), 0)
+        self.assertEqual(rl.hit("b", "other", 2, 10, now=102.0), 0)
+        self.assertEqual(rl.hit("b", "ip", 2, 10, now=111.0), 0)  # window slid
+
+        ratelimit.LIMITER.reset()
+        os.environ["DW_RL_HEAVY"] = "3/60"
+        try:
+            codes = [self._post_hdr("/api/tavily/explain", {"repo_name": "vllm-project/vllm"})[0] for _ in range(5)]
+            self.assertEqual(codes[:3], [200, 200, 200])
+            self.assertEqual(codes[3:], [429, 429])
+            st, err = self._post_hdr("/api/tavily/explain", {"repo_name": "vllm-project/vllm"})
+            self.assertEqual(err["code"], "rate_limited")
+        finally:
+            os.environ.pop("DW_RL_HEAVY", None)
+            ratelimit.LIMITER.reset()
+
+    def test_paid_gate_blocks_live_calls_and_espresso_deadline(self) -> None:
+        import os
+        import socket
+        import urllib.request
+        from unittest import mock
+
+        import ratelimit
+        from espresso_client import EspressoClient
+
+        ratelimit.LIMITER.reset()
+        with tempfile.TemporaryDirectory() as tmp:
+            from cache_store import CacheStore
+
+            es = EspressoClient(cache=CacheStore(Path(tmp) / "c.db"), assets_dir=Path(tmp) / "a",
+                                allow_network=True, min_interval_s=0.0, timeout_s=6)
+            es.api_key = "dummy"
+            self.assertLess(es.timeout_s, 60)  # must stay under Vercel maxDuration
+            timeouts: list[float] = []
+
+            def boom(req, timeout=None):
+                timeouts.append(timeout)
+                raise socket.timeout("slow upstream")
+
+            with mock.patch.object(urllib.request, "urlopen", boom):
+                with self.assertRaises(TimeoutError):
+                    es._call_espresso("hello")
+            self.assertTrue(timeouts and all(t <= 6.0 for t in timeouts))
+
+            # Per-IP paid budget: 2 calls allowed, third is refused before any network I/O
+            os.environ["DW_RL_PAID_IP"] = "2/600"
+            ratelimit.LIMITER.reset()
+            try:
+                calls = {"n": 0}
+
+                def ok(req, timeout=None):
+                    calls["n"] += 1
+                    raise RuntimeError("upstream error")
+
+                with mock.patch.object(urllib.request, "urlopen", ok):
+                    for _ in range(2):
+                        with self.assertRaises(RuntimeError):
+                            es._call_espresso("hello")
+                    n_before = calls["n"]
+                    with self.assertRaises(ratelimit.RateLimitError):
+                        es._call_espresso("hello")
+                    self.assertEqual(calls["n"], n_before)
+            finally:
+                os.environ.pop("DW_RL_PAID_IP", None)
+                ratelimit.LIMITER.reset()
+
     def test_tavily_and_level3_espresso_visuals(self) -> None:
         st, tv = self._post_json(
             "/api/tavily/explain",

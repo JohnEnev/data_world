@@ -23,10 +23,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+import ratelimit
 from cache_store import ASSETS_DIR, CacheStore, DATAWORLD_DIR, DEFAULT_DB_PATH, load_dotenv
 from clickhouse_client import ClickHouseClient, WINDOW_LABEL, validate_repo_name
 from espresso_client import EspressoClient
-from scenes import ISO_SLOTS, ROOT_WORLDS, SCENES, THEMES, find_entity_meta, get_scene_spec, resolve_scene_id
+from scenes import ISO_SLOTS, ROOT_WORLDS, all_unique_repos, SCENES, THEMES, find_entity_meta, get_scene_spec, resolve_scene_id
 from tavily_client import TavilyClient
 
 STATIC_DIR = DATAWORLD_DIR / "static"
@@ -35,6 +36,15 @@ mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
 mimetypes.add_type("image/png", ".png")
 mimetypes.add_type("text/css", ".css")
+
+
+# Cap on peer repos accepted from the client for a custom-repo join (keeps the
+# self-join in the shared-contributor query small and the cache-key space bounded).
+MAX_EXISTING_REPOS = 12
+
+
+class RepoNotFoundError(LookupError):
+    """Repo is well-formed but has no events in the ClickHouse window."""
 
 
 def _growth_tier(growth_ratio: float) -> str:
@@ -95,6 +105,10 @@ class DataWorldApp:
         self.ch = ClickHouseClient(cache=self.cache, allow_network=allow_network)
         self.espresso = EspressoClient(cache=self.cache, assets_dir=self.assets_dir, allow_network=allow_network)
         self.tavily = TavilyClient(cache=self.cache, allow_network=allow_network)
+
+    @staticmethod
+    def is_scene_repo(repo_name: str) -> bool:
+        return repo_name.lower() in {r.lower() for r in all_unique_repos()}
 
     def health(self) -> dict[str, Any]:
         return {
@@ -284,7 +298,14 @@ class DataWorldApp:
         theme_key = theme if theme in THEMES else "city"
         canonical_scene = resolve_scene_id(scene_id)
         spec = get_scene_spec(canonical_scene)
-        peer_repos = list(existing_repos or [e["repo_name"] for e in spec["entities"]])
+        scene_repos = [e["repo_name"] for e in spec["entities"]]
+        peers: list[str] = []
+        for r in (existing_repos if existing_repos else scene_repos):
+            try:
+                peers.append(validate_repo_name(str(r)))
+            except ValueError:
+                continue  # ignore junk from the client rather than failing the add
+        peer_repos = list(dict.fromkeys(peers))[:MAX_EXISTING_REPOS]
         all_repos = list(dict.fromkeys([*peer_repos, canonical]))
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -360,22 +381,34 @@ class DataWorldApp:
             ],
         }
 
-    def explain_with_tavily(self, body: dict[str, Any]) -> dict[str, Any]:
-        repo_name = validate_repo_name(str(body.get("repo_name", "")))
-        label = str(body.get("label") or repo_name.split("/")[-1])
-        metrics = body.get("metrics") if isinstance(body.get("metrics"), dict) else None
-        force_refresh = bool(body.get("force_refresh", False))
+    def _require_known_repo(self, repo_name: str) -> dict[str, Any]:
+        """Server-side metrics row for a repo; 404 if ClickHouse says it has no activity.
 
-        # Anchor query to actual ClickHouse peak month & latest complete month
-        peak_month = str(body.get("peak_month") or "") or None
-        latest_month = str(body.get("latest_month") or "") or None
-        if not peak_month or not latest_month:
-            hist = self.ch.get_repo_monthly_history(repo_name).get("data") or []
-            recent_hist = hist[-12:] if len(hist) >= 12 else hist
-            if recent_hist:
-                peak_row = max(recent_hist, key=lambda r: int(r.get("events", 0)))
-                peak_month = peak_month or str(peak_row["month"])[:7]
-                latest_month = latest_month or str(recent_hist[-1]["month"])[:7]
+        Scene repos are always allowed. When ClickHouse is unreachable (source
+        'fallback') we cannot verify, so we allow and rely on rate limits.
+        """
+        res = self.ch.get_scene_metrics([repo_name])
+        row = res["data"][0] if res["data"] else {"repo_name": repo_name, "total_events": 0}
+        known = repo_name.lower() in {r.lower() for r in all_unique_repos()}
+        if not known and res.get("source") in ("clickhouse", "cache") and int(row.get("total_events", 0)) == 0:
+            raise RepoNotFoundError(f"No GitHub activity found for {repo_name} in the dataset window.")
+        return row
+
+    def explain_with_tavily(self, body: dict[str, Any], admin: bool = False) -> dict[str, Any]:
+        """Tavily briefing. Label, metrics and anchor months are all derived server-side;
+        only repo_name (validated) is taken from the client. force_refresh needs admin."""
+        repo_name = validate_repo_name(str(body.get("repo_name", "")))
+        metrics = self._require_known_repo(repo_name)
+        label = find_entity_meta(repo_name)["label"]
+        force_refresh = bool(body.get("force_refresh", False)) and admin
+
+        hist = self.ch.get_repo_monthly_history(repo_name).get("data") or []
+        recent_hist = hist[-12:]
+        peak_month = latest_month = None
+        if recent_hist:
+            peak_row = max(recent_hist, key=lambda r: int(r.get("events", 0)))
+            peak_month = str(peak_row["month"])[:7]
+            latest_month = str(recent_hist[-1]["month"])[:7]
 
         return self.tavily.explain_repo(
             repo_name=repo_name,
@@ -386,27 +419,24 @@ class DataWorldApp:
             force_refresh=force_refresh,
         )
 
-    def generate_level3_visual(self, body: dict[str, Any]) -> dict[str, Any]:
+    def generate_level3_visual(self, body: dict[str, Any], admin: bool = False) -> dict[str, Any]:
+        """Espresso chart/flowchart. The prompt is built purely from the repo id plus
+        server-fetched ClickHouse data; client label/metrics/roads are ignored."""
         repo_name = validate_repo_name(str(body.get("repo_name", "")))
-        label = str(body.get("label") or find_entity_meta(repo_name)["label"])
-        visual_type = str(body.get("visual_type") or "chart").lower()
-        scene_id = str(body.get("scene_id") or "ai-ecosystem")
-        force_refresh = bool(body.get("force_refresh", False))
+        visual_type = "flowchart" if str(body.get("visual_type") or "chart").lower() == "flowchart" else "chart"
+        force_refresh = bool(body.get("force_refresh", False)) and admin
 
-        metrics = body.get("metrics") if isinstance(body.get("metrics"), dict) else None
-        if not metrics:
-            m_res = self.ch.get_scene_metrics([repo_name])
-            metrics = m_res["data"][0] if m_res["data"] else {"repo_name": repo_name}
-
+        metrics = self._require_known_repo(repo_name)
+        label = find_entity_meta(repo_name)["label"]
         hist_res = self.ch.get_repo_monthly_history(repo_name)
-        roads = body.get("roads") if isinstance(body.get("roads"), list) else None
-        if roads is None:
-            try:
-                spec = get_scene_spec(scene_id)
-                repos = list(dict.fromkeys([*(e["repo_name"] for e in spec["entities"]), repo_name]))
-                roads = self.ch.get_shared_contributor_roads(repos, scene_id=spec["id"])["data"]
-            except KeyError:
-                roads = []
+
+        roads: list[dict[str, Any]] = []
+        try:
+            spec = get_scene_spec(str(body.get("scene_id") or "ai-ecosystem"))
+            repos = list(dict.fromkeys([*(e["repo_name"] for e in spec["entities"]), repo_name]))
+            roads = self.ch.get_shared_contributor_roads(repos, scene_id=spec["id"])["data"]
+        except KeyError:
+            roads = []
 
         return self.espresso.generate_level3_visual(
             repo_name=repo_name,
@@ -418,16 +448,22 @@ class DataWorldApp:
             force_refresh=force_refresh,
         )
 
-    def generate_landmark(self, body: dict[str, Any]) -> dict[str, Any]:
+    def generate_landmark(self, body: dict[str, Any], admin: bool = False) -> dict[str, Any]:
+        """Generate one of the fixed 12 landmark prompts. Unknown theme/slot/id just map
+        onto that fixed set (never a client-built prompt); force_refresh needs admin."""
         theme = str(body.get("theme") or "city")
-        slot = int(body.get("slot", 0))
-        landmark_id = str(body.get("landmark_id") or "") or None
-        force_refresh = bool(body.get("force_refresh", False))
+        if theme not in THEMES:
+            theme = "city"
+        try:
+            slot = int(body.get("slot", 0))
+        except (TypeError, ValueError):
+            slot = 0
+        landmark_id = str(body.get("landmark_id") or "")[:64] or None
         return self.espresso.get_landmark(
             theme=theme,
             slot=slot,
             generate_if_missing=True,
-            force_refresh=force_refresh,
+            force_refresh=bool(body.get("force_refresh", False)) and admin,
             landmark_id=landmark_id,
         )
 
@@ -440,6 +476,41 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
             if os.environ.get("DATAWORLD_QUIET") == "1":
                 return
             sys.stderr.write(f"[DataWorld] {self.address_string()} - {format % args}\n")
+
+        def _client_ip(self) -> str:
+            # Behind Vercel the platform sets X-Forwarded-For; locally trust the socket only.
+            if os.environ.get("VERCEL") or os.environ.get("DW_TRUST_PROXY") == "1":
+                fwd = (self.headers.get("X-Forwarded-For") or self.headers.get("X-Real-IP") or "").split(",")[0].strip()
+                if fwd:
+                    return fwd[:64]
+            return str(self.client_address[0]) if self.client_address else "local"
+
+        def _begin_request(self) -> bool:
+            """Populate per-request context; returns whether the caller is an admin."""
+            ratelimit.request_ctx.ip = self._client_ip()
+            admin = ratelimit.is_admin_token(self.headers.get("X-Admin-Token"))
+            ratelimit.request_ctx.admin = admin
+            return admin
+
+        def _handle_error(self, exc: Exception) -> None:
+            if isinstance(exc, ratelimit.RateLimitError):
+                raw = json.dumps({"error": str(exc), "code": "rate_limited", "retry_after": exc.retry_after}).encode("utf-8")
+                self.send_response(HTTPStatus.TOO_MANY_REQUESTS)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Retry-After", str(exc.retry_after))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(raw)
+            elif isinstance(exc, RepoNotFoundError):
+                self._send_json({"error": str(exc), "code": "repo_not_found"}, status=HTTPStatus.NOT_FOUND)
+            elif isinstance(exc, KeyError):
+                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            elif isinstance(exc, ValueError):
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+            else:
+                traceback.print_exc()
+                self._send_json({"error": "Internal error"}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
 
         def _send_json(self, payload: Any, status: int = 200) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -486,6 +557,7 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
             qs = urllib.parse.parse_qs(parsed.query)
 
             try:
+                admin = self._begin_request()
                 if path in ("/", "/index.html"):
                     self._send_file(STATIC_DIR, "index.html", max_age=0)
                     return
@@ -509,7 +581,7 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
                 if path.startswith("/api/scene/"):
                     scene_id = urllib.parse.unquote(path[len("/api/scene/") :]).strip("/")
                     theme = (qs.get("theme") or ["city"])[0]
-                    refresh = (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
+                    refresh = admin and (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
                     payload = app.build_scene_payload(scene_id=scene_id, theme=theme, force_refresh=refresh)
                     self._send_json(payload)
                     return
@@ -518,25 +590,24 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
                 if m_hist:
                     owner = urllib.parse.unquote(m_hist.group(1))
                     repo = urllib.parse.unquote(m_hist.group(2))
-                    refresh = (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
+                    refresh = admin and (qs.get("refresh") or ["0"])[0] in ("1", "true", "yes")
+                    if not app.is_scene_repo(f"{owner}/{repo}"):
+                        ratelimit.check_heavy()
                     payload = app.get_entity_history(f"{owner}/{repo}", force_refresh=refresh)
                     self._send_json(payload)
                     return
 
                 self._send_json({"error": f"Unknown route: {path}"}, status=HTTPStatus.NOT_FOUND)
-            except KeyError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             except Exception as exc:
-                traceback.print_exc()
-                self._send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+                self._handle_error(exc)
 
         def do_POST(self) -> None:  # noqa: N802
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
 
             try:
+                admin = self._begin_request()
+                ratelimit.check_heavy()
                 body = self._read_json_body()
 
                 if path == "/api/entity/custom":
@@ -545,34 +616,29 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
                         scene_id=str(body.get("scene_id") or "ai-ecosystem"),
                         theme=str(body.get("theme") or "city"),
                         existing_repos=body.get("existing_repos") if isinstance(body.get("existing_repos"), list) else None,
-                        slot_index=int(body.get("slot_index", 6)),
+                        slot_index=int(body.get("slot_index", 6) or 6),
                     )
                     self._send_json(payload)
                     return
 
                 if path == "/api/tavily/explain":
-                    payload = app.explain_with_tavily(body)
+                    payload = app.explain_with_tavily(body, admin=admin)
                     self._send_json(payload)
                     return
 
                 if path == "/api/espresso/visual":
-                    payload = app.generate_level3_visual(body)
+                    payload = app.generate_level3_visual(body, admin=admin)
                     self._send_json(payload)
                     return
 
                 if path == "/api/espresso/landmark":
-                    payload = app.generate_landmark(body)
+                    payload = app.generate_landmark(body, admin=admin)
                     self._send_json(payload)
                     return
 
                 self._send_json({"error": f"Unknown POST route: {path}"}, status=HTTPStatus.NOT_FOUND)
-            except KeyError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
-            except ValueError as exc:
-                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
             except Exception as exc:
-                traceback.print_exc()
-                self._send_json({"error": str(exc)}, status=HTTPStatus.INTERNAL_SERVER_ERROR)
+                self._handle_error(exc)
 
     return DataWorldHandler
 

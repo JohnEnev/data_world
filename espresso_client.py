@@ -18,6 +18,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import ratelimit
 from cache_store import ASSETS_DIR, CacheStore, HACKATHON_ROOT, load_dotenv
 from landmarks import build_fallback_landmark_svg, get_landmark_spec, prompt_hash
 from svg_compiler import compile_svg
@@ -33,6 +34,7 @@ class EspressoClient:
         assets_dir: Path | str = ASSETS_DIR,
         allow_network: bool = True,
         min_interval_s: float = 1.25,
+        timeout_s: float | None = None,
     ) -> None:
         load_dotenv()
         self.api_key = os.environ.get("ESPRESSO_API_KEY", "").strip()
@@ -41,6 +43,14 @@ class EspressoClient:
         self.assets_dir.mkdir(parents=True, exist_ok=True)
         self.allow_network = allow_network
         self.min_interval_s = min_interval_s
+        # Total wall-clock budget for one logical Espresso call (all retries included).
+        # Must stay below the Vercel function maxDuration (60s); prewarm.py raises it.
+        if timeout_s is None:
+            try:
+                timeout_s = float(os.environ.get("ESPRESSO_TIMEOUT_S", "50"))
+            except ValueError:
+                timeout_s = 50.0
+        self.timeout_s = max(5.0, float(timeout_s))
         self._rate_lock = threading.Lock()
         self._last_call_ts = 0.0
 
@@ -71,13 +81,23 @@ class EspressoClient:
             "Content-Type": "application/json",
         }
 
+        # Paid call: per-IP + global budget (raises RateLimitError; admins bypass).
+        ratelimit.check_paid()
+
+        deadline = time.monotonic() + self.timeout_s
         last_err: Exception | None = None
         for attempt in range(4):
             self._pace()
+            remaining = deadline - time.monotonic()
+            if remaining < 3.0:
+                raise TimeoutError(
+                    f"Espresso did not respond within {self.timeout_s:.0f}s budget"
+                    + (f" (last error: {last_err})" if last_err else "")
+                )
             req = urllib.request.Request(ESPRESSO_ENDPOINT, data=body_bytes, headers=headers, method="POST")
             t0 = time.monotonic()
             try:
-                with urllib.request.urlopen(req, timeout=300) as resp:
+                with urllib.request.urlopen(req, timeout=remaining) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 latency_ms = round((time.monotonic() - t0) * 1000.0, 1)
                 svg = data.get("choices", [{}])[0].get("message", {}).get("content", "")
@@ -99,14 +119,22 @@ class EspressoClient:
                         delay = max(1.0, float(retry_after)) if retry_after else 2.0 * (attempt + 1)
                     except ValueError:
                         delay = 2.0 * (attempt + 1)
-                    time.sleep(delay)
                     last_err = RuntimeError(f"HTTP 429 rate-limited: {raw[:240]}")
+                    if deadline - time.monotonic() <= delay + 3.0:
+                        raise last_err from exc
+                    time.sleep(delay)
                     continue
                 raise RuntimeError(f"Espresso HTTP {exc.code}: {raw[:300]}") from exc
+            except (TimeoutError, OSError) as exc:  # socket timeouts / connection resets
+                last_err = exc
+                if deadline - time.monotonic() <= 5.0:
+                    raise TimeoutError(f"Espresso timed out within {self.timeout_s:.0f}s budget") from exc
+                time.sleep(1.0)
+                continue
             except Exception as exc:
                 last_err = exc
-                if attempt < 2:
-                    time.sleep(2.0)
+                if attempt < 2 and deadline - time.monotonic() > 5.0:
+                    time.sleep(1.0)
                     continue
                 raise
         raise RuntimeError(f"Espresso call failed after retries: {last_err}")
