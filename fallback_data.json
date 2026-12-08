@@ -1,266 +1,426 @@
 {
-  "generated_at": "2026-11-29T12:46:40.839117+00:00",
+  "generated_at": "2026-12-08T13:57:31.733899+00:00",
   "note": "Real ClickHouse github.events snapshot captured by prewarm.py",
   "repos": {
     "pytorch/pytorch": {
-      "total_events": 137530,
-      "stars": 4496,
-      "prs": 42529,
-      "pushes": 77125,
-      "issues": 11853,
-      "forks": 1524,
+      "total_events": 143438,
+      "stars": 5287,
+      "prs": 43018,
+      "pushes": 80484,
+      "issues": 12841,
+      "forks": 1805,
       "releases": 3,
-      "unique_actors": 7497,
-      "recent_90d": 30973,
-      "prior_90d": 36945,
-      "growth_ratio": -0.162
+      "unique_actors": 8601,
+      "recent_90d": 32122,
+      "prior_90d": 40109,
+      "growth_ratio": -0.199,
+      "share_ppm": 353.84,
+      "share_ppm_recent": 364.29,
+      "share_ppm_prior": 492.43,
+      "relative_growth": -0.26,
+      "platform_growth": -0.143,
+      "base_events": 62954,
+      "recent_base": 14185,
+      "prior_base": 22687
     },
     "huggingface/transformers": {
-      "total_events": 20938,
-      "stars": 7064,
-      "prs": 3441,
-      "pushes": 6981,
-      "issues": 1584,
-      "forks": 1850,
-      "releases": 18,
-      "unique_actors": 9661,
-      "recent_90d": 2887,
-      "prior_90d": 4726,
-      "growth_ratio": -0.389
+      "total_events": 24058,
+      "stars": 8216,
+      "prs": 4024,
+      "pushes": 7757,
+      "issues": 1841,
+      "forks": 2196,
+      "releases": 24,
+      "unique_actors": 11147,
+      "recent_90d": 3642,
+      "prior_90d": 4988,
+      "growth_ratio": -0.27,
+      "share_ppm": 91.62,
+      "share_ppm_recent": 63.4,
+      "share_ppm_prior": 77.06,
+      "relative_growth": -0.177,
+      "platform_growth": -0.143,
+      "base_events": 16301,
+      "recent_base": 1986,
+      "prior_base": 3159
     },
     "vllm-project/vllm": {
-      "total_events": 49123,
-      "stars": 12423,
-      "prs": 18715,
-      "pushes": 6741,
-      "issues": 8114,
-      "forks": 3114,
+      "total_events": 52569,
+      "stars": 14125,
+      "prs": 19480,
+      "pushes": 6806,
+      "issues": 8668,
+      "forks": 3474,
       "releases": 16,
-      "unique_actors": 17788,
-      "recent_90d": 8788,
-      "prior_90d": 14135,
-      "growth_ratio": -0.378
+      "unique_actors": 19850,
+      "recent_90d": 10987,
+      "prior_90d": 14619,
+      "growth_ratio": -0.248,
+      "share_ppm": 257.21,
+      "share_ppm_recent": 261.54,
+      "share_ppm_prior": 287.03,
+      "relative_growth": -0.089,
+      "platform_growth": -0.143,
+      "base_events": 45763,
+      "recent_base": 9412,
+      "prior_base": 12627
     },
     "ggml-org/llama.cpp": {
-      "total_events": 23716,
-      "stars": 10480,
-      "prs": 4435,
-      "pushes": 2836,
-      "issues": 3139,
-      "forks": 1907,
-      "releases": 919,
-      "unique_actors": 13303,
-      "recent_90d": 5636,
-      "prior_90d": 6090,
-      "growth_ratio": -0.075
+      "total_events": 26449,
+      "stars": 11924,
+      "prs": 4847,
+      "pushes": 3065,
+      "issues": 3366,
+      "forks": 2159,
+      "releases": 1088,
+      "unique_actors": 14907,
+      "recent_90d": 5952,
+      "prior_90d": 6287,
+      "growth_ratio": -0.053,
+      "share_ppm": 131.43,
+      "share_ppm_recent": 166.54,
+      "share_ppm_prior": 133.55,
+      "relative_growth": 0.247,
+      "platform_growth": -0.143,
+      "base_events": 23384,
+      "recent_base": 5350,
+      "prior_base": 5603
     },
     "tensorflow/tensorflow": {
-      "total_events": 53713,
-      "stars": 3035,
-      "prs": 14893,
-      "pushes": 33043,
-      "issues": 1808,
-      "forks": 933,
+      "total_events": 66131,
+      "stars": 3543,
+      "prs": 24869,
+      "pushes": 34868,
+      "issues": 1841,
+      "forks": 1009,
       "releases": 1,
-      "unique_actors": 4108,
-      "recent_90d": 11828,
-      "prior_90d": 12497,
-      "growth_ratio": -0.054
+      "unique_actors": 4697,
+      "recent_90d": 11791,
+      "prior_90d": 13106,
+      "growth_ratio": -0.1,
+      "share_ppm": 175.72,
+      "share_ppm_recent": 96.89,
+      "share_ppm_prior": 122.59,
+      "relative_growth": -0.21,
+      "platform_growth": -0.143,
+      "base_events": 31263,
+      "recent_base": 3553,
+      "prior_base": 5538
     },
     "langchain-ai/langchain": {
-      "total_events": 25132,
-      "stars": 11330,
-      "prs": 7122,
-      "pushes": 3091,
-      "issues": 1614,
-      "forks": 1876,
-      "releases": 99,
-      "unique_actors": 13579,
-      "recent_90d": 4875,
-      "prior_90d": 6937,
-      "growth_ratio": -0.297
+      "total_events": 27068,
+      "stars": 12827,
+      "prs": 7131,
+      "pushes": 3153,
+      "issues": 1698,
+      "forks": 2148,
+      "releases": 111,
+      "unique_actors": 15250,
+      "recent_90d": 6155,
+      "prior_90d": 6693,
+      "growth_ratio": -0.08,
+      "share_ppm": 134.42,
+      "share_ppm_recent": 169.68,
+      "share_ppm_prior": 146.1,
+      "relative_growth": 0.161,
+      "platform_growth": -0.143,
+      "base_events": 23915,
+      "recent_base": 5613,
+      "prior_base": 6168
     },
     "huggingface/diffusers": {
-      "total_events": 6339,
-      "stars": 2002,
-      "prs": 1193,
-      "pushes": 2178,
-      "issues": 554,
-      "forks": 408,
-      "releases": 4,
-      "unique_actors": 2671,
-      "recent_90d": 966,
-      "prior_90d": 1390,
-      "growth_ratio": -0.305
+      "total_events": 7054,
+      "stars": 2304,
+      "prs": 1260,
+      "pushes": 2371,
+      "issues": 618,
+      "forks": 498,
+      "releases": 3,
+      "unique_actors": 3042,
+      "recent_90d": 1043,
+      "prior_90d": 1477,
+      "growth_ratio": -0.294,
+      "share_ppm": 26.32,
+      "share_ppm_recent": 18.82,
+      "share_ppm_prior": 24.27,
+      "relative_growth": -0.225,
+      "platform_growth": -0.143,
+      "base_events": 4683,
+      "recent_base": 634,
+      "prior_base": 1009
     },
     "huggingface/datasets": {
-      "total_events": 1237,
-      "stars": 631,
-      "prs": 169,
-      "pushes": 174,
-      "issues": 116,
-      "forks": 141,
+      "total_events": 1472,
+      "stars": 777,
+      "prs": 202,
+      "pushes": 182,
+      "issues": 137,
+      "forks": 168,
       "releases": 6,
-      "unique_actors": 869,
-      "recent_90d": 167,
-      "prior_90d": 274,
-      "growth_ratio": -0.391
+      "unique_actors": 1040,
+      "recent_90d": 215,
+      "prior_90d": 288,
+      "growth_ratio": -0.253,
+      "share_ppm": 7.25,
+      "share_ppm_recent": 5.5,
+      "share_ppm_prior": 6.48,
+      "relative_growth": -0.151,
+      "platform_growth": -0.143,
+      "base_events": 1290,
+      "recent_base": 170,
+      "prior_base": 263
     },
     "huggingface/tokenizers": {
-      "total_events": 900,
-      "stars": 430,
-      "prs": 88,
-      "pushes": 227,
-      "issues": 52,
-      "forks": 98,
+      "total_events": 1026,
+      "stars": 518,
+      "prs": 95,
+      "pushes": 230,
+      "issues": 65,
+      "forks": 113,
       "releases": 5,
-      "unique_actors": 580,
-      "recent_90d": 223,
-      "prior_90d": 157,
-      "growth_ratio": 0.42
+      "unique_actors": 678,
+      "recent_90d": 237,
+      "prior_90d": 192,
+      "growth_ratio": 0.234,
+      "share_ppm": 4.47,
+      "share_ppm_recent": 3.29,
+      "share_ppm_prior": 3.75,
+      "relative_growth": -0.123,
+      "platform_growth": -0.143,
+      "base_events": 796,
+      "recent_base": 98,
+      "prior_base": 150
     },
     "huggingface/accelerate": {
-      "total_events": 1063,
-      "stars": 414,
-      "prs": 187,
-      "pushes": 184,
-      "issues": 159,
-      "forks": 115,
-      "releases": 4,
-      "unique_actors": 623,
-      "recent_90d": 121,
-      "prior_90d": 177,
-      "growth_ratio": -0.316
+      "total_events": 1346,
+      "stars": 510,
+      "prs": 251,
+      "pushes": 239,
+      "issues": 198,
+      "forks": 143,
+      "releases": 5,
+      "unique_actors": 752,
+      "recent_90d": 144,
+      "prior_90d": 193,
+      "growth_ratio": -0.254,
+      "share_ppm": 6.22,
+      "share_ppm_recent": 3.42,
+      "share_ppm_prior": 4.14,
+      "relative_growth": -0.174,
+      "platform_growth": -0.143,
+      "base_events": 1107,
+      "recent_base": 106,
+      "prior_base": 170
     },
     "huggingface/peft": {
-      "total_events": 1980,
-      "stars": 1167,
-      "prs": 306,
-      "pushes": 190,
-      "issues": 141,
-      "forks": 174,
+      "total_events": 2351,
+      "stars": 1460,
+      "prs": 329,
+      "pushes": 188,
+      "issues": 158,
+      "forks": 214,
       "releases": 2,
-      "unique_actors": 1402,
-      "recent_90d": 194,
-      "prior_90d": 382,
-      "growth_ratio": -0.492
+      "unique_actors": 1725,
+      "recent_90d": 247,
+      "prior_90d": 365,
+      "growth_ratio": -0.323,
+      "share_ppm": 12.16,
+      "share_ppm_recent": 6.66,
+      "share_ppm_prior": 8.27,
+      "relative_growth": -0.194,
+      "platform_growth": -0.143,
+      "base_events": 2163,
+      "recent_base": 203,
+      "prior_base": 334
     },
     "ollama/ollama": {
-      "total_events": 20302,
-      "stars": 13333,
-      "prs": 1083,
-      "pushes": 1546,
-      "issues": 2673,
-      "forks": 1634,
-      "releases": 33,
-      "unique_actors": 15895,
-      "recent_90d": 2804,
-      "prior_90d": 4598,
-      "growth_ratio": -0.39
+      "total_events": 24074,
+      "stars": 16013,
+      "prs": 1304,
+      "pushes": 1768,
+      "issues": 3036,
+      "forks": 1915,
+      "releases": 38,
+      "unique_actors": 18867,
+      "recent_90d": 3802,
+      "prior_90d": 4473,
+      "growth_ratio": -0.15,
+      "share_ppm": 125.37,
+      "share_ppm_recent": 111.79,
+      "share_ppm_prior": 98.49,
+      "relative_growth": 0.135,
+      "platform_growth": -0.143,
+      "base_events": 22306,
+      "recent_base": 3451,
+      "prior_base": 3977
     },
     "sgl-project/sglang": {
-      "total_events": 39241,
-      "stars": 5364,
-      "prs": 13796,
-      "pushes": 14599,
-      "issues": 4161,
-      "forks": 1307,
-      "releases": 14,
-      "unique_actors": 7780,
-      "recent_90d": 9054,
-      "prior_90d": 12671,
-      "growth_ratio": -0.285
+      "total_events": 39151,
+      "stars": 5990,
+      "prs": 14014,
+      "pushes": 13230,
+      "issues": 4435,
+      "forks": 1469,
+      "releases": 13,
+      "unique_actors": 8469,
+      "recent_90d": 8436,
+      "prior_90d": 13719,
+      "growth_ratio": -0.385,
+      "share_ppm": 145.69,
+      "share_ppm_recent": 144.43,
+      "share_ppm_prior": 199.97,
+      "relative_growth": -0.278,
+      "platform_growth": -0.143,
+      "base_events": 25921,
+      "recent_base": 5272,
+      "prior_base": 8952
     },
     "triton-lang/triton": {
-      "total_events": 7846,
-      "stars": 1552,
-      "prs": 2111,
-      "pushes": 3597,
-      "issues": 286,
-      "forks": 297,
+      "total_events": 9191,
+      "stars": 1824,
+      "prs": 2591,
+      "pushes": 4105,
+      "issues": 329,
+      "forks": 339,
       "releases": 3,
-      "unique_actors": 2088,
-      "recent_90d": 1116,
-      "prior_90d": 1702,
-      "growth_ratio": -0.344
+      "unique_actors": 2387,
+      "recent_90d": 1289,
+      "prior_90d": 1741,
+      "growth_ratio": -0.26,
+      "share_ppm": 28.59,
+      "share_ppm_recent": 15.79,
+      "share_ppm_prior": 21.02,
+      "relative_growth": -0.249,
+      "platform_growth": -0.143,
+      "base_events": 5086,
+      "recent_base": 529,
+      "prior_base": 892
     },
     "ClickHouse/ClickHouse": {
-      "total_events": 49974,
-      "stars": 2829,
-      "prs": 19518,
-      "pushes": 22169,
-      "issues": 4963,
-      "forks": 452,
-      "releases": 43,
-      "unique_actors": 4029,
-      "recent_90d": 11405,
-      "prior_90d": 16603,
-      "growth_ratio": -0.313
+      "total_events": 51111,
+      "stars": 3246,
+      "prs": 20479,
+      "pushes": 21437,
+      "issues": 5381,
+      "forks": 521,
+      "releases": 47,
+      "unique_actors": 4528,
+      "recent_90d": 14129,
+      "prior_90d": 14960,
+      "growth_ratio": -0.056,
+      "share_ppm": 166.78,
+      "share_ppm_recent": 170.08,
+      "share_ppm_prior": 219.32,
+      "relative_growth": -0.224,
+      "platform_growth": -0.143,
+      "base_events": 29674,
+      "recent_base": 6576,
+      "prior_base": 10078
     },
     "duckdb/duckdb": {
-      "total_events": 8349,
-      "stars": 3523,
-      "prs": 2176,
-      "pushes": 1254,
-      "issues": 1070,
-      "forks": 326,
-      "releases": 0,
-      "unique_actors": 4162,
-      "recent_90d": 1311,
-      "prior_90d": 2001,
-      "growth_ratio": -0.345
+      "total_events": 9633,
+      "stars": 4253,
+      "prs": 2497,
+      "pushes": 1294,
+      "issues": 1198,
+      "forks": 390,
+      "releases": 1,
+      "unique_actors": 4979,
+      "recent_90d": 1555,
+      "prior_90d": 2144,
+      "growth_ratio": -0.275,
+      "share_ppm": 46.87,
+      "share_ppm_recent": 33.14,
+      "share_ppm_prior": 43.48,
+      "relative_growth": -0.238,
+      "platform_growth": -0.143,
+      "base_events": 8339,
+      "recent_base": 1170,
+      "prior_base": 1854
     },
     "supabase/supabase": {
-      "total_events": 25855,
-      "stars": 7996,
-      "prs": 4038,
-      "pushes": 10534,
-      "issues": 1764,
-      "forks": 1520,
-      "releases": 3,
-      "unique_actors": 10089,
-      "recent_90d": 5253,
-      "prior_90d": 6458,
-      "growth_ratio": -0.187
+      "total_events": 27981,
+      "stars": 9541,
+      "prs": 4424,
+      "pushes": 10328,
+      "issues": 1839,
+      "forks": 1845,
+      "releases": 4,
+      "unique_actors": 11905,
+      "recent_90d": 5592,
+      "prior_90d": 7416,
+      "growth_ratio": -0.246,
+      "share_ppm": 99.22,
+      "share_ppm_recent": 77.41,
+      "share_ppm_prior": 113.3,
+      "relative_growth": -0.317,
+      "platform_growth": -0.143,
+      "base_events": 17653,
+      "recent_base": 2575,
+      "prior_base": 4700
     },
     "postgres/postgres": {
-      "total_events": 4138,
-      "stars": 1431,
-      "prs": 30,
-      "pushes": 2383,
+      "total_events": 4469,
+      "stars": 1607,
+      "prs": 50,
+      "pushes": 2478,
       "issues": 0,
-      "forks": 294,
+      "forks": 334,
       "releases": 0,
-      "unique_actors": 1692,
-      "recent_90d": 779,
-      "prior_90d": 994,
-      "growth_ratio": -0.216
+      "unique_actors": 1904,
+      "recent_90d": 926,
+      "prior_90d": 1027,
+      "growth_ratio": -0.098,
+      "share_ppm": 11.19,
+      "share_ppm_recent": 12.2,
+      "share_ppm_prior": 11.08,
+      "relative_growth": 0.102,
+      "platform_growth": -0.143,
+      "base_events": 1991,
+      "recent_base": 342,
+      "prior_base": 433
     },
     "redis/redis": {
-      "total_events": 3588,
-      "stars": 2334,
-      "prs": 468,
-      "pushes": 252,
-      "issues": 164,
-      "forks": 358,
-      "releases": 12,
-      "unique_actors": 2804,
-      "recent_90d": 480,
-      "prior_90d": 861,
-      "growth_ratio": -0.443
+      "total_events": 4331,
+      "stars": 2844,
+      "prs": 553,
+      "pushes": 281,
+      "issues": 198,
+      "forks": 439,
+      "releases": 16,
+      "unique_actors": 3389,
+      "recent_90d": 641,
+      "prior_90d": 856,
+      "growth_ratio": -0.251,
+      "share_ppm": 22.76,
+      "share_ppm_recent": 19.37,
+      "share_ppm_prior": 19.57,
+      "relative_growth": -0.01,
+      "platform_growth": -0.143,
+      "base_events": 4050,
+      "recent_base": 575,
+      "prior_base": 785
     },
     "apache/kafka": {
-      "total_events": 6069,
-      "stars": 1169,
-      "prs": 3105,
-      "pushes": 1385,
+      "total_events": 6789,
+      "stars": 1343,
+      "prs": 3413,
+      "pushes": 1531,
       "issues": 0,
-      "forks": 410,
+      "forks": 502,
       "releases": 0,
-      "unique_actors": 1694,
-      "recent_90d": 1168,
-      "prior_90d": 1635,
-      "growth_ratio": -0.286
+      "unique_actors": 1923,
+      "recent_90d": 1371,
+      "prior_90d": 1848,
+      "growth_ratio": -0.258,
+      "share_ppm": 29.55,
+      "share_ppm_recent": 28.3,
+      "share_ppm_prior": 33.18,
+      "relative_growth": -0.147,
+      "platform_growth": -0.143,
+      "base_events": 5258,
+      "recent_base": 975,
+      "prior_base": 1489
     }
   },
   "roads": {
@@ -268,73 +428,73 @@
       {
         "source": "pytorch/pytorch",
         "target": "vllm-project/vllm",
-        "shared_contributors": 159,
+        "shared_contributors": 170,
         "top_actors": [
-          "fxmarty-amd",
-          "HDCharles",
-          "vadimkantorov",
-          "lucasjinreal",
-          "cyyever"
+          "zou3519",
+          "anijain2305",
+          "atalman",
+          "laithsakka",
+          "AndreasKaratzas"
         ]
       },
       {
         "source": "huggingface/transformers",
         "target": "vllm-project/vllm",
-        "shared_contributors": 136,
+        "shared_contributors": 148,
         "top_actors": [
+          "DarkLight1337",
+          "hmellor",
+          "AndreasKaratzas",
           "zucchini-nlp",
-          "mango766",
-          "akowalsk",
-          "eustlb",
-          "JesesePU"
+          "Isotr0py"
         ]
       },
       {
         "source": "huggingface/transformers",
         "target": "pytorch/pytorch",
-        "shared_contributors": 93,
+        "shared_contributors": 104,
         "top_actors": [
+          "cyyever",
+          "ydshieh",
+          "drisspg",
           "Cyrilvallez",
-          "kaixuanliu",
-          "JesesePU",
-          "matisaar",
-          "raviteja-ganta"
+          "justinchuby"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "vllm-project/vllm",
-        "shared_contributors": 56,
+        "shared_contributors": 66,
         "top_actors": [
-          "janbernloehr",
-          "lucaspirola",
-          "impacterai",
-          "jagmarques",
-          "delta9000"
+          "Isotr0py",
+          "yurekami",
+          "baonudesifeizhai",
+          "ericcurtin",
+          "kitaekatt"
         ]
       },
       {
         "source": "pytorch/pytorch",
         "target": "tensorflow/tensorflow",
-        "shared_contributors": 42,
+        "shared_contributors": 41,
         "top_actors": [
-          "LiSsHhUuAaIi",
-          "KAVYANSHTYAGI",
-          "johnnynunez",
-          "hameerabbasi",
-          "ILCSFNO"
+          "SilentTester73",
+          "tinywisdom",
+          "Blooming-Tree",
+          "ILCSFNO",
+          "qiqicliff"
         ]
       },
       {
         "source": "langchain-ai/langchain",
         "target": "vllm-project/vllm",
-        "shared_contributors": 39,
+        "shared_contributors": 37,
         "top_actors": [
-          "alvinttang",
-          "goingforstudying-ctrl",
-          "luxurystorecc1",
+          "yurekami",
           "giulio-leone",
-          "mvanhorn"
+          "goingforstudying-ctrl",
+          "majiayu000",
+          "veeceey"
         ]
       },
       {
@@ -342,95 +502,71 @@
         "target": "langchain-ai/langchain",
         "shared_contributors": 36,
         "top_actors": [
-          "gambletan",
-          "champ24-36",
+          "Nitin75408",
           "LincolnBurrows2017",
-          "BillionClaw",
-          "vivekvar-dl"
+          "HERIUN",
+          "khteh",
+          "OiPunk"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "huggingface/transformers",
-        "shared_contributors": 24,
+        "shared_contributors": 31,
         "top_actors": [
-          "croviatrust",
-          "kallewoof",
-          "JesesePU",
-          "majiayu000",
-          "gary149"
+          "gabe-l-hart",
+          "MengAiDev",
+          "Isotr0py",
+          "baonudesifeizhai",
+          "yurivict"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "pytorch/pytorch",
-        "shared_contributors": 17,
+        "shared_contributors": 21,
         "top_actors": [
-          "impacterai",
-          "winstonma",
-          "JesesePU",
-          "Redempt1onzzZZ",
-          "majiayu000"
+          "hipudding",
+          "ericcurtin",
+          "NeoZhangJianyu",
+          "AlekseiNikiforovIBM",
+          "shink"
         ]
       },
       {
         "source": "langchain-ai/langchain",
         "target": "pytorch/pytorch",
-        "shared_contributors": 17,
+        "shared_contributors": 16,
         "top_actors": [
-          "gautamvarmadatla",
+          "ZainRizvi",
           "giulio-leone",
-          "gambletan",
-          "Jah-yee",
-          "majiayu000"
+          "yashwantbezawada",
+          "katoue",
+          "arrdel"
         ]
       },
       {
         "source": "tensorflow/tensorflow",
         "target": "vllm-project/vllm",
-        "shared_contributors": 14,
+        "shared_contributors": 11,
         "top_actors": [
-          "impacterai",
-          "JesesePU",
-          "mvanhorn",
-          "orbisai0security",
-          "ssam18"
+          "SilentTester73",
+          "johnnynunez",
+          "MengAiDev",
+          "yassha",
+          "VedantMadane"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "langchain-ai/langchain",
-        "shared_contributors": 12,
+        "shared_contributors": 10,
         "top_actors": [
+          "ssam18",
+          "MengAiDev",
+          "pgoslatara",
           "majiayu000",
-          "ssam18",
-          "mvanhorn",
-          "rsys-rkathpal",
-          "MengAiDev"
-        ]
-      },
-      {
-        "source": "huggingface/transformers",
-        "target": "tensorflow/tensorflow",
-        "shared_contributors": 11,
-        "top_actors": [
-          "JesesePU",
-          "champ24-36",
-          "CodersAcademy006",
-          "jameslovespancakes",
-          "Copilot"
-        ]
-      },
-      {
-        "source": "ggml-org/llama.cpp",
-        "target": "tensorflow/tensorflow",
-        "shared_contributors": 9,
-        "top_actors": [
-          "impacterai",
-          "JesesePU",
-          "ssam18",
-          "orbisai0security",
-          "mvanhorn"
+          "lonnie08"
         ]
       },
       {
@@ -438,11 +574,35 @@
         "target": "tensorflow/tensorflow",
         "shared_contributors": 9,
         "top_actors": [
-          "mvanhorn",
+          "khteh",
+          "ssam18",
           "champ24-36",
+          "mvanhorn",
+          "biplavbarua"
+        ]
+      },
+      {
+        "source": "huggingface/transformers",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 9,
+        "top_actors": [
+          "Aaraviitkgp",
+          "khteh",
+          "champ24-36",
+          "CodersAcademy006",
+          "MengAiDev"
+        ]
+      },
+      {
+        "source": "ggml-org/llama.cpp",
+        "target": "tensorflow/tensorflow",
+        "shared_contributors": 6,
+        "top_actors": [
           "ssam18",
           "MengAiDev",
-          "Copilot"
+          "impacterai",
+          "orbisai0security",
+          "raphael10-collab"
         ]
       }
     ],
@@ -450,61 +610,73 @@
       {
         "source": "huggingface/diffusers",
         "target": "huggingface/transformers",
-        "shared_contributors": 51,
+        "shared_contributors": 63,
         "top_actors": [
-          "weathon",
-          "yurivict",
-          "s-zx",
-          "GitGlimpse895",
-          "rasmi"
+          "sayakpaul",
+          "stevhliu",
+          "yao-matrix",
+          "jiqing-feng",
+          "qgallouedec"
         ]
       },
       {
         "source": "huggingface/accelerate",
         "target": "huggingface/transformers",
-        "shared_contributors": 39,
+        "shared_contributors": 45,
         "top_actors": [
-          "JesesePU",
-          "paulinebm",
-          "liuyun7345",
-          "rtrompier",
-          "imstevenpmwork"
+          "SunMarc",
+          "cyyever",
+          "yao-matrix",
+          "S1ro1",
+          "jiqing-feng"
         ]
       },
       {
         "source": "huggingface/peft",
         "target": "huggingface/transformers",
-        "shared_contributors": 25,
+        "shared_contributors": 30,
         "top_actors": [
-          "JesesePU",
           "BenjaminBossan",
-          "githubnemo",
-          "jiosephlee",
-          "gapsong"
+          "SunMarc",
+          "cyyever",
+          "yao-matrix",
+          "githubnemo"
         ]
       },
       {
         "source": "huggingface/datasets",
         "target": "huggingface/transformers",
-        "shared_contributors": 20,
+        "shared_contributors": 26,
         "top_actors": [
-          "JesesePU",
-          "s-zx",
           "lhoestq",
-          "albertvillanova",
-          "Shohail-Ismail"
+          "jiqing-feng",
+          "qgallouedec",
+          "winglian",
+          "simonreise"
         ]
       },
       {
         "source": "huggingface/diffusers",
         "target": "huggingface/peft",
-        "shared_contributors": 18,
+        "shared_contributors": 22,
         "top_actors": [
-          "yurivict",
-          "Vancir",
-          "andrewor14",
-          "Anai-Guo",
-          "yao-matrix"
+          "BenjaminBossan",
+          "yao-matrix",
+          "jiqing-feng",
+          "kaixuanliu",
+          "kashif"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/diffusers",
+        "shared_contributors": 19,
+        "top_actors": [
+          "sayakpaul",
+          "a-r-r-o-w",
+          "yao-matrix",
+          "jiqing-feng",
+          "kashif"
         ]
       },
       {
@@ -512,47 +684,35 @@
         "target": "huggingface/peft",
         "shared_contributors": 16,
         "top_actors": [
-          "impacterai",
-          "loongmiaow-pixel",
-          "JesesePU",
+          "BenjaminBossan",
+          "SunMarc",
           "yao-matrix",
-          "jiqing-feng"
-        ]
-      },
-      {
-        "source": "huggingface/accelerate",
-        "target": "huggingface/diffusers",
-        "shared_contributors": 14,
-        "top_actors": [
-          "paulinebm",
-          "yao-matrix",
-          "jiqing-feng",
           "kashif",
-          "a-r-r-o-w"
+          "qgallouedec"
         ]
       },
       {
         "source": "huggingface/tokenizers",
         "target": "huggingface/transformers",
-        "shared_contributors": 10,
+        "shared_contributors": 11,
         "top_actors": [
-          "kashif",
-          "mullerhai",
-          "pavel-esir",
-          "Tialo",
-          "ArthurZucker"
+          "ArthurZucker",
+          "stevhliu",
+          "cyyever",
+          "McPatate",
+          "Narsil"
         ]
       },
       {
         "source": "huggingface/accelerate",
         "target": "huggingface/datasets",
-        "shared_contributors": 8,
+        "shared_contributors": 10,
         "top_actors": [
-          "impacterai",
-          "JesesePU",
-          "jiqing-feng",
+          "winglian",
           "qgallouedec",
-          "sergiopaniego"
+          "stas00",
+          "ValMystletainn",
+          "ada-ggf25"
         ]
       },
       {
@@ -560,45 +720,21 @@
         "target": "huggingface/diffusers",
         "shared_contributors": 5,
         "top_actors": [
+          "jiqing-feng",
+          "qgallouedec",
           "s-zx",
           "albertvillanova",
-          "qgallouedec",
-          "Aishwarya0811",
-          "jiqing-feng"
+          "Aishwarya0811"
         ]
       },
       {
         "source": "huggingface/datasets",
         "target": "huggingface/peft",
-        "shared_contributors": 5,
+        "shared_contributors": 3,
         "top_actors": [
-          "spartan8806",
-          "impacterai",
-          "JesesePU",
           "qgallouedec",
-          "jiqing-feng"
-        ]
-      },
-      {
-        "source": "huggingface/accelerate",
-        "target": "huggingface/tokenizers",
-        "shared_contributors": 4,
-        "top_actors": [
-          "impacterai",
-          "kashif",
-          "cyyever",
-          "salmanmkc"
-        ]
-      },
-      {
-        "source": "huggingface/peft",
-        "target": "huggingface/tokenizers",
-        "shared_contributors": 4,
-        "top_actors": [
-          "impacterai",
-          "cyyever",
-          "kashif",
-          "salmanmkc"
+          "jiqing-feng",
+          "spartan8806"
         ]
       },
       {
@@ -606,9 +742,19 @@
         "target": "huggingface/tokenizers",
         "shared_contributors": 3,
         "top_actors": [
+          "Qubitium",
           "mariosasko",
-          "impacterai",
-          "adityasingh2400"
+          "impacterai"
+        ]
+      },
+      {
+        "source": "huggingface/accelerate",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 3,
+        "top_actors": [
+          "cyyever",
+          "salmanmkc",
+          "impacterai"
         ]
       },
       {
@@ -616,7 +762,16 @@
         "target": "huggingface/tokenizers",
         "shared_contributors": 2,
         "top_actors": [
-          "kashif",
+          "stevhliu",
+          "salmanmkc"
+        ]
+      },
+      {
+        "source": "huggingface/peft",
+        "target": "huggingface/tokenizers",
+        "shared_contributors": 2,
+        "top_actors": [
+          "cyyever",
           "salmanmkc"
         ]
       }
@@ -625,121 +780,133 @@
       {
         "source": "sgl-project/sglang",
         "target": "vllm-project/vllm",
-        "shared_contributors": 294,
+        "shared_contributors": 327,
         "top_actors": [
-          "aidenchn",
-          "functionstackx",
-          "Rainlin007",
-          "janbernloehr",
-          "cs-cat"
+          "slin1237",
+          "b8zhong",
+          "CatherineSue",
+          "lifuhuang",
+          "hzh0425"
         ]
       },
       {
         "source": "pytorch/pytorch",
         "target": "vllm-project/vllm",
-        "shared_contributors": 159,
+        "shared_contributors": 170,
         "top_actors": [
-          "BoyuanFeng",
-          "r-barnes",
-          "ai-easy-cpu",
-          "zhxchen17",
-          "laithsakka"
+          "zou3519",
+          "anijain2305",
+          "atalman",
+          "laithsakka",
+          "AndreasKaratzas"
         ]
       },
       {
         "source": "pytorch/pytorch",
         "target": "triton-lang/triton",
-        "shared_contributors": 59,
+        "shared_contributors": 69,
         "top_actors": [
-          "NikhilAPatel",
           "malfet",
-          "davidberard98",
-          "ghostplant",
-          "iupaikov-amd"
+          "atalman",
+          "NikhilAPatel",
+          "lezcano",
+          "naromero77amd"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "vllm-project/vllm",
-        "shared_contributors": 56,
+        "shared_contributors": 66,
         "top_actors": [
-          "tech112233445566",
-          "janbernloehr",
-          "lucaspirola",
-          "impacterai",
-          "jagmarques"
+          "Isotr0py",
+          "yurekami",
+          "baonudesifeizhai",
+          "ericcurtin",
+          "kitaekatt"
         ]
       },
       {
         "source": "pytorch/pytorch",
         "target": "sgl-project/sglang",
-        "shared_contributors": 49,
+        "shared_contributors": 57,
         "top_actors": [
-          "kshitij12345",
-          "ai-easy-cpu",
-          "fxmarty-amd",
-          "johnnynunez",
-          "Copilot"
-        ]
-      },
-      {
-        "source": "ollama/ollama",
-        "target": "vllm-project/vllm",
-        "shared_contributors": 42,
-        "top_actors": [
-          "sweihub",
-          "digitamaz",
-          "tjwebb",
-          "JesesePU",
-          "skyloevil"
+          "ispobock",
+          "mingfeima",
+          "saienduri",
+          "jerryzh168",
+          "CaoE"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "ollama/ollama",
-        "shared_contributors": 41,
+        "shared_contributors": 50,
         "top_actors": [
+          "rick-github",
+          "yeahdongcn",
+          "gabe-l-hart",
+          "NeoZhangJianyu",
+          "shalinib-ibm"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "vllm-project/vllm",
+        "shared_contributors": 45,
+        "top_actors": [
+          "googs1025",
           "chigkim",
-          "wbste",
-          "andyceo",
-          "clubanderson",
-          "kripper"
+          "majiayu000",
+          "johnnynunez",
+          "jhsmith409"
         ]
       },
       {
         "source": "triton-lang/triton",
         "target": "vllm-project/vllm",
-        "shared_contributors": 28,
+        "shared_contributors": 32,
         "top_actors": [
-          "tomasruizt",
-          "mobicham",
           "atalman",
-          "princepride",
-          "ZJY0516"
+          "ZJY0516",
+          "varun-sundar-rabindranath",
+          "zyongye",
+          "princepride"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "sgl-project/sglang",
-        "shared_contributors": 21,
+        "shared_contributors": 27,
         "top_actors": [
-          "janbernloehr",
-          "koush",
           "yeahdongcn",
-          "msharara1998",
-          "RunningLeon"
+          "yurekami",
+          "koush",
+          "baonudesifeizhai",
+          "cyb70289"
         ]
       },
       {
         "source": "ggml-org/llama.cpp",
         "target": "pytorch/pytorch",
-        "shared_contributors": 17,
+        "shared_contributors": 21,
         "top_actors": [
+          "hipudding",
+          "ericcurtin",
           "NeoZhangJianyu",
-          "impacterai",
-          "winstonma",
-          "JesesePU",
-          "Redempt1onzzZZ"
+          "AlekseiNikiforovIBM",
+          "shink"
+        ]
+      },
+      {
+        "source": "ollama/ollama",
+        "target": "pytorch/pytorch",
+        "shared_contributors": 16,
+        "top_actors": [
+          "johnnynunez",
+          "ssam18",
+          "ruro",
+          "Swagatade",
+          "NeoZhangJianyu"
         ]
       },
       {
@@ -747,23 +914,11 @@
         "target": "triton-lang/triton",
         "shared_contributors": 12,
         "top_actors": [
-          "2022tgoel",
-          "yuan-luo",
           "fzyzcjy",
+          "yuan-luo",
           "johnnynunez",
-          "princepride"
-        ]
-      },
-      {
-        "source": "ollama/ollama",
-        "target": "pytorch/pytorch",
-        "shared_contributors": 12,
-        "top_actors": [
-          "JesesePU",
-          "SkybuckFlying",
-          "ruro",
-          "johnnynunez",
-          "Tusenka"
+          "blake-snc",
+          "mobicham"
         ]
       },
       {
@@ -771,11 +926,11 @@
         "target": "sgl-project/sglang",
         "shared_contributors": 12,
         "top_actors": [
-          "skyloevil",
-          "carlosqwqqwq",
-          "xhejtman",
-          "openzeka-birol-kuyumcu",
-          "johnnynunez"
+          "yeahdongcn",
+          "johnnynunez",
+          "zswodegit",
+          "majiayu000",
+          "tc-mb"
         ]
       },
       {
@@ -783,10 +938,10 @@
         "target": "triton-lang/triton",
         "shared_contributors": 4,
         "top_actors": [
-          "vince62s",
-          "sealad886",
           "hipudding",
-          "skyne98"
+          "skyne98",
+          "sealad886",
+          "vince62s"
         ]
       },
       {
@@ -802,22 +957,13 @@
       {
         "source": "ClickHouse/ClickHouse",
         "target": "duckdb/duckdb",
-        "shared_contributors": 8,
+        "shared_contributors": 7,
         "top_actors": [
           "xiaohuanlin",
           "jinhui-lai",
-          "graydonlea",
-          "ruslandoga",
-          "HeWhoHeWho"
-        ]
-      },
-      {
-        "source": "ClickHouse/ClickHouse",
-        "target": "supabase/supabase",
-        "shared_contributors": 2,
-        "top_actors": [
-          "Copilot",
-          "PurpleSquirrelMedia"
+          "CR7-source",
+          "AldonahZero",
+          "graydonlea"
         ]
       },
       {
@@ -825,8 +971,8 @@
         "target": "redis/redis",
         "shared_contributors": 2,
         "top_actors": [
-          "daguimu",
-          "myhearwillgoon"
+          "myhearwillgoon",
+          "daguimu"
         ]
       },
       {
@@ -843,8 +989,8 @@
         "target": "supabase/supabase",
         "shared_contributors": 2,
         "top_actors": [
-          "impacterai",
-          "veeceey"
+          "veeceey",
+          "impacterai"
         ]
       },
       {
@@ -856,6 +1002,14 @@
         ]
       },
       {
+        "source": "ClickHouse/ClickHouse",
+        "target": "supabase/supabase",
+        "shared_contributors": 1,
+        "top_actors": [
+          "PurpleSquirrelMedia"
+        ]
+      },
+      {
         "source": "apache/kafka",
         "target": "postgres/postgres",
         "shared_contributors": 1,
@@ -864,5 +1018,317 @@
         ]
       }
     ]
-  }
+  },
+  "platform": [
+    {
+      "month": "2024-06-01",
+      "total": 20361515,
+      "days": 30,
+      "stars": 6355266,
+      "prs": 8992198,
+      "issues": 2307688,
+      "forks": 1517083,
+      "releases": 1189280
+    },
+    {
+      "month": "2024-07-01",
+      "total": 21386361,
+      "days": 31,
+      "stars": 7109097,
+      "prs": 9295954,
+      "issues": 2360583,
+      "forks": 1641627,
+      "releases": 979100
+    },
+    {
+      "month": "2024-08-01",
+      "total": 19659278,
+      "days": 31,
+      "stars": 6175256,
+      "prs": 8939766,
+      "issues": 2218111,
+      "forks": 1451030,
+      "releases": 875115
+    },
+    {
+      "month": "2024-09-01",
+      "total": 20046548,
+      "days": 30,
+      "stars": 5849112,
+      "prs": 9446149,
+      "issues": 2365883,
+      "forks": 1530248,
+      "releases": 855156
+    },
+    {
+      "month": "2024-10-01",
+      "total": 26711323,
+      "days": 31,
+      "stars": 5989201,
+      "prs": 10201658,
+      "issues": 8012346,
+      "forks": 1627407,
+      "releases": 880711
+    },
+    {
+      "month": "2024-11-01",
+      "total": 33042781,
+      "days": 30,
+      "stars": 5886547,
+      "prs": 9214648,
+      "issues": 15630078,
+      "forks": 1482510,
+      "releases": 828998
+    },
+    {
+      "month": "2024-12-01",
+      "total": 21362515,
+      "days": 31,
+      "stars": 6146038,
+      "prs": 9514694,
+      "issues": 3394524,
+      "forks": 1472876,
+      "releases": 834383
+    },
+    {
+      "month": "2025-01-01",
+      "total": 20733379,
+      "days": 31,
+      "stars": 6206143,
+      "prs": 9717809,
+      "issues": 2452923,
+      "forks": 1480994,
+      "releases": 875510
+    },
+    {
+      "month": "2025-02-01",
+      "total": 21290141,
+      "days": 28,
+      "stars": 6478740,
+      "prs": 9673456,
+      "issues": 2781184,
+      "forks": 1500257,
+      "releases": 856504
+    },
+    {
+      "month": "2025-03-01",
+      "total": 23441820,
+      "days": 31,
+      "stars": 6950493,
+      "prs": 11068415,
+      "issues": 2835162,
+      "forks": 1654063,
+      "releases": 933687
+    },
+    {
+      "month": "2025-04-01",
+      "total": 21935111,
+      "days": 30,
+      "stars": 6116420,
+      "prs": 10772160,
+      "issues": 2674013,
+      "forks": 1475255,
+      "releases": 897263
+    },
+    {
+      "month": "2025-05-01",
+      "total": 20126909,
+      "days": 31,
+      "stars": 5494177,
+      "prs": 10079311,
+      "issues": 2390887,
+      "forks": 1338985,
+      "releases": 823549
+    },
+    {
+      "month": "2025-06-01",
+      "total": 15478909,
+      "days": 30,
+      "stars": 3820791,
+      "prs": 7960999,
+      "issues": 2160085,
+      "forks": 922150,
+      "releases": 614884
+    },
+    {
+      "month": "2025-07-01",
+      "total": 15939728,
+      "days": 31,
+      "stars": 4157104,
+      "prs": 8181433,
+      "issues": 1956198,
+      "forks": 976997,
+      "releases": 667996
+    },
+    {
+      "month": "2025-08-01",
+      "total": 16636566,
+      "days": 31,
+      "stars": 3879234,
+      "prs": 8367507,
+      "issues": 2841136,
+      "forks": 915436,
+      "releases": 633253
+    },
+    {
+      "month": "2025-09-01",
+      "total": 15629876,
+      "days": 30,
+      "stars": 3622885,
+      "prs": 8189666,
+      "issues": 2337796,
+      "forks": 890439,
+      "releases": 589090
+    },
+    {
+      "month": "2025-10-01",
+      "total": 11601134,
+      "days": 31,
+      "stars": 2382142,
+      "prs": 6268230,
+      "issues": 1969591,
+      "forks": 583498,
+      "releases": 397673
+    },
+    {
+      "month": "2025-11-01",
+      "total": 12916279,
+      "days": 30,
+      "stars": 2597101,
+      "prs": 6653352,
+      "issues": 2578639,
+      "forks": 645006,
+      "releases": 442181
+    },
+    {
+      "month": "2025-12-01",
+      "total": 15600503,
+      "days": 31,
+      "stars": 2742489,
+      "prs": 9172793,
+      "issues": 2507682,
+      "forks": 597432,
+      "releases": 580107
+    },
+    {
+      "month": "2026-01-01",
+      "total": 15903053,
+      "days": 31,
+      "stars": 2957026,
+      "prs": 9208937,
+      "issues": 2588103,
+      "forks": 605817,
+      "releases": 543170
+    },
+    {
+      "month": "2026-02-01",
+      "total": 14205581,
+      "days": 28,
+      "stars": 2223459,
+      "prs": 8352302,
+      "issues": 2551149,
+      "forks": 506626,
+      "releases": 572045
+    },
+    {
+      "month": "2026-03-01",
+      "total": 12747385,
+      "days": 31,
+      "stars": 2027221,
+      "prs": 6235706,
+      "issues": 3662640,
+      "forks": 412865,
+      "releases": 408953
+    },
+    {
+      "month": "2026-04-01",
+      "total": 11132670,
+      "days": 30,
+      "stars": 1793487,
+      "prs": 5404710,
+      "issues": 3217250,
+      "forks": 340272,
+      "releases": 376951
+    },
+    {
+      "month": "2026-05-01",
+      "total": 6176853,
+      "days": 31,
+      "stars": 986355,
+      "prs": 3493300,
+      "issues": 1206550,
+      "forks": 248401,
+      "releases": 242247
+    },
+    {
+      "month": "2026-06-01",
+      "total": 2013215,
+      "days": 30,
+      "stars": 310744,
+      "prs": 1163246,
+      "issues": 400483,
+      "forks": 68905,
+      "releases": 69837
+    },
+    {
+      "month": "2026-07-01",
+      "total": 577810,
+      "days": 31,
+      "stars": 79895,
+      "prs": 333048,
+      "issues": 121047,
+      "forks": 19016,
+      "releases": 24804
+    },
+    {
+      "month": "2026-08-01",
+      "total": 588614,
+      "days": 31,
+      "stars": 69168,
+      "prs": 348205,
+      "issues": 128733,
+      "forks": 16032,
+      "releases": 26476
+    },
+    {
+      "month": "2026-09-01",
+      "total": 8326701,
+      "days": 30,
+      "stars": 922114,
+      "prs": 4979767,
+      "issues": 1819825,
+      "forks": 200225,
+      "releases": 404770
+    },
+    {
+      "month": "2026-10-01",
+      "total": 2278274,
+      "days": 31,
+      "stars": 241782,
+      "prs": 1293810,
+      "issues": 534964,
+      "forks": 41132,
+      "releases": 166586
+    },
+    {
+      "month": "2026-11-01",
+      "total": 1855725,
+      "days": 30,
+      "stars": 197143,
+      "prs": 1066073,
+      "issues": 437734,
+      "forks": 31781,
+      "releases": 122994
+    },
+    {
+      "month": "2026-12-01",
+      "total": 377962,
+      "days": 8,
+      "stars": 33575,
+      "prs": 224166,
+      "issues": 87098,
+      "forks": 6418,
+      "releases": 26705
+    }
+  ]
 }

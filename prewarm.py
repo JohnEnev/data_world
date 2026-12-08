@@ -33,6 +33,11 @@ def prewarm_clickhouse(ch: ClickHouseClient, force: bool = False, update_fallbac
     snapshot_repos: dict = {}
     snapshot_roads: dict = {}
 
+    plat = ch.get_platform_baseline(force_refresh=force)
+    print(f"  [platform] baseline -> {plat['source']} ({plat['elapsed_ms']} ms, {len(plat['data'])} months)")
+    if plat["source"] == "fallback":
+        print(f"    WARNING: platform baseline unavailable: {plat.get('error')}", file=sys.stderr)
+
     for scene_id, spec in SCENES.items():
         repos = [e["repo_name"] for e in spec["entities"]]
         m = ch.get_scene_metrics(repos, force_refresh=force)
@@ -56,6 +61,7 @@ def prewarm_clickhouse(ch: ClickHouseClient, force: bool = False, update_fallbac
             "note": "Real ClickHouse github.events snapshot captured by prewarm.py",
             "repos": snapshot_repos,
             "roads": snapshot_roads,
+            "platform": plat["data"],
         }
         FALLBACK_DATA_PATH.write_text(json.dumps(fb, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"  Updated fallback snapshot -> {FALLBACK_DATA_PATH}")

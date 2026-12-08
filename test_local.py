@@ -161,11 +161,12 @@ class TestScenesAndLandmarks(unittest.TestCase):
             sql_m = ch.build_scene_metrics_sql(["pytorch/pytorch", "ggml-org/llama.cpp"])
             self.assertIn("event_type IN ('WatchEvent'", sql_m)
             self.assertIn("ggerganov/llama.cpp", sql_m)
-            # Fix 2: Complete monthly windows through 2026-05-31 (no partial Jul-Sep 2026 drop)
-            self.assertIn("2026-05-31 23:59:59", sql_m)
-            self.assertIn("2025-06-01", sql_m)
-            self.assertIn("2026-03-01", sql_m)
-            self.assertIn("2025-12-01", sql_m)
+            # Windows clamp to months the platform baseline marks complete (through Apr 2026)
+            self.assertIn("2026-04-30 23:59:59", sql_m)
+            self.assertIn("2025-05-01", sql_m)
+            self.assertIn("2026-02-01", sql_m)
+            self.assertIn("2025-11-01", sql_m)
+            self.assertIn("recent_stars", sql_m)
             sql_r = ch.build_shared_roads_sql(["pytorch/pytorch", "vllm-project/vllm"])
             self.assertIn("PullRequestEvent", sql_r)
             self.assertIn("IssuesEvent", sql_r)
@@ -173,7 +174,7 @@ class TestScenesAndLandmarks(unittest.TestCase):
             sql_h = ch.build_monthly_history_sql("vllm-project/vllm")
             self.assertIn("toStartOfMonth(created_at)", sql_h)
             self.assertIn("2024-06-01", sql_h)
-            self.assertIn("2026-05-31 23:59:59", sql_h)
+            self.assertIn("2026-04-30 23:59:59", sql_h)
 
     def test_tavily_html_stripping_and_concise_bullets(self) -> None:
         from tavily_client import clean_text, extract_concise_bullets
@@ -304,9 +305,9 @@ class TestHttpServerOffline(unittest.TestCase):
                 self.assertEqual(data["theme"]["id"], theme)
                 self.assertEqual(len(data["entities"]), 6)
                 self.assertGreater(len(data["roads"]), 0)
-                self.assertEqual(len(data["queries"]), 2)
+                self.assertEqual(len(data["queries"]), 3)  # metrics, roads, platform baseline
                 # Upgrade 1: 24-month monthly_totals included directly in scene payload for 0ms Time-Travel
-                self.assertEqual(len(data.get("timeline_months", [])), 24)
+                self.assertEqual(len(data.get("timeline_months", [])), 23)
                 self.assertEqual(len(data.get("monthly_totals", {})), 6)
                 if scene_id == "database-ecosystem":
                     repos = [e["repo_name"] for e in data["entities"]]
@@ -333,10 +334,11 @@ class TestHttpServerOffline(unittest.TestCase):
         st, raw, _ = self._get("/api/entity/pytorch/pytorch/history")
         self.assertEqual(st, 200)
         data = json.loads(raw)
-        # 24 complete months: Jun 2024 through May 2026 (fast 2-year trend, no partial tail)
-        self.assertEqual(len(data["history"]), 24)
+        # 23 complete months: Jun 2024 through Apr 2026 (May 2026+ is under-ingested platform-wide)
+        self.assertEqual(len(data["history"]), 23)
         self.assertEqual(data["history"][0]["month"], "2024-06-01")
-        self.assertEqual(data["history"][-1]["month"], "2026-05-01")
+        self.assertEqual(data["history"][-1]["month"], "2026-04-01")
+        self.assertIn("share_ppm", data["history"][-1])
         self.assertIn("toStartOfMonth", data["query"]["sql"])
         self.assertIn("server_ms", data["query"])
 
@@ -553,7 +555,7 @@ class TestHttpServerOffline(unittest.TestCase):
         self.assertTrue(isinstance(tv.get("bullets"), list) and 2 <= len(tv["bullets"]) <= 3)
         self.assertIn("major releases engineering milestones", tv["query"])
         self.assertNotIn("why activity changed", tv["query"])
-        self.assertEqual(tv.get("latest_month"), "2026-05")
+        self.assertEqual(tv.get("latest_month"), "2026-04")
 
         # Verify UI never displays "SQLITE"
         for static_file in ("index.html", "styles.css", "app.js"):
@@ -572,6 +574,198 @@ class TestHttpServerOffline(unittest.TestCase):
             self.assertIn("<svg", vis["svg"])
             self.assertIn("dw-visual-svg", vis["svg"])
             ET.fromstring(vis["svg"])
+
+
+class TestPlatformRelativeGrowth(unittest.TestCase):
+    """The playground copy of github.events shrinks; growth must be measured against the platform."""
+
+    @staticmethod
+    def _platform(scale_recent: float = 1.0, mix_shift: bool = False) -> list[dict]:
+        import clickhouse_client as cc
+
+        base = {"stars": 1_000_000, "prs": 3_000_000, "issues": 1_000_000, "forks": 300_000, "releases": 100_000}
+        rows = []
+        months = [f"{y}-{m:02d}-01" for y in (2024, 2025, 2026) for m in range(1, 13)]
+        months = [m for m in months if "2024-06" <= m[:7] <= "2026-04"]
+        for mo in months:
+            recent = mo[:7] >= cc.RECENT_90D_START[:7]
+            f = scale_recent if recent else 1.0
+            r = {k: int(v * f) for k, v in base.items()}
+            if mix_shift and recent:  # issues triple, stars halve platform-wide
+                r["issues"] *= 3
+                r["stars"] //= 2
+            r.update(month=mo, days=30, total=sum(r.values()))
+            rows.append(r)
+        return rows
+
+    @staticmethod
+    def _repo(recent_scale: float, mix: bool = False) -> dict:
+        raw = {"stars": 12000, "prs": 36000, "issues": 12000, "forks": 3600, "releases": 1200}
+        for k, v in raw.copy().items():
+            raw[f"prior_{k}"] = v // 4
+            f = recent_scale
+            if mix and k == "issues":
+                f *= 3
+            if mix and k == "stars":
+                f *= 0.5
+            raw[f"recent_{k}"] = int(v // 4 * f)
+        return raw
+
+    def test_repo_shrinking_with_platform_is_flat_not_decline(self) -> None:
+        import clickhouse_client as cc
+
+        rel = cc.relative_growth_fields(self._repo(0.6), self._platform(0.6))
+        self.assertAlmostEqual(rel["relative_growth"], 0.0, delta=0.02)
+        self.assertAlmostEqual(rel["platform_growth"], -0.4, delta=0.02)
+        # A repo holding steady in raw terms while the platform shrinks is a real gainer
+        gain = cc.relative_growth_fields(self._repo(1.0), self._platform(0.6))
+        self.assertAlmostEqual(gain["relative_growth"], 1 / 0.6 - 1, delta=0.02)
+
+    def test_event_mix_shift_does_not_masquerade_as_growth(self) -> None:
+        import clickhouse_client as cc
+
+        plat = self._platform(1.0, mix_shift=True)
+        # repo mirrors the platform's per-type movement exactly -> share unchanged
+        rel = cc.relative_growth_fields(self._repo(1.0, mix=True), plat)
+        self.assertAlmostEqual(rel["relative_growth"], 0.0, delta=0.02)
+
+    def test_history_share_and_fallback_without_platform(self) -> None:
+        import clickhouse_client as cc
+
+        plat = self._platform()
+        rows = [{"month": "2025-01-01", "stars": 1000, "prs": 3000, "issues": 1000, "forks": 300, "releases": 100, "events": 5400}]
+        out = cc.enrich_history_with_share(rows, plat)
+        self.assertAlmostEqual(out[0]["share_ppm"], 1000.0, delta=1.0)
+        self.assertEqual(cc.relative_growth_fields({}, None), {})
+
+    def test_complete_month_detection_on_real_snapshot(self) -> None:
+        import clickhouse_client as cc
+
+        fb = json.loads((DATAWORLD_DIR / "fallback_data.json").read_text(encoding="utf-8"))
+        plat = fb["platform"]
+        verdict = cc.assess_months(plat)
+        self.assertEqual(cc.last_complete_month(plat), cc.DATASET_END_DATE[:7])
+        self.assertTrue(all(v["complete"] for k, v in verdict.items() if k <= cc.DATASET_END_DATE[:7]))
+        self.assertFalse(verdict["2026-05"]["complete"])  # ~43% of trailing median volume
+        self.assertFalse(verdict["2026-06"]["complete"])
+        # Snapshot repos carry the platform-relative fields
+        row = fb["repos"]["vllm-project/vllm"]
+        for key in ("share_ppm", "relative_growth", "platform_growth", "growth_ratio"):
+            self.assertIn(key, row)
+        self.assertLess(row["platform_growth"], 0)
+
+
+class TestRoadsBotsAndCustomRepo(unittest.TestCase):
+    def test_bot_filter_python_and_sql(self) -> None:
+        import clickhouse_client as cc
+
+        for bot in ("dependabot[bot]", "foo-bot", "my_bot", "k8s-ci-robot", "github-actions", "Renovate", "mergify[bot]"):
+            self.assertTrue(cc.is_bot_actor(bot), bot)
+        for human in ("alice", "abbot", "robotics-fan", "DarkLight1337"):
+            self.assertFalse(cc.is_bot_actor(human), human)
+        sql = cc.bot_filter_sql()
+        for needle in ("'dependabot'", "'github-actions'", "'renovate'", "LIKE '%[bot]'", "LIKE '%-bot'"):
+            self.assertIn(needle, sql)
+
+    def test_roads_sql_keeps_every_pair_and_orders_top_actors_by_activity(self) -> None:
+        ch = ClickHouseClient(cache=None, allow_network=False)
+        repos = [f"org{i}/repo{i}" for i in range(9)] + ["custom/new"]
+        sql = ch.build_shared_roads_sql(repos)
+        self.assertIn(f"LIMIT {10 * 9 // 2}", sql)  # all 45 pairs, not the old LIMIT 20
+        self.assertNotIn("LIMIT 20", sql)
+        self.assertIn("arraySort(t -> -t.2", sql)  # top_actors ordered by event count desc
+        self.assertIn("NOT (lower(actor_login)", sql)
+
+    def _app_with_fake_clickhouse(self, tmp: str):
+        app = DataWorldApp(db_path=Path(tmp) / "c.db", assets_dir=Path(tmp) / "a", allow_network=False)
+        app.ch.allow_network = True
+        calls: list[str] = []
+
+        def fake_execute(sql: str, timeout: int = 25):
+            calls.append(sql)
+            if "lower(repo_name) =" in sql:
+                if "anthropics/claude-code" in sql:
+                    return [{"repo_name": "anthropics/claude-code", "c": "36893"}], 1.0, 1.0, 5
+                return [], 1.0, 1.0, 5
+            if "AS canonical_repo" in sql and "total_events" in sql:
+                hit = "anthropics/claude-code" if "'anthropics/claude-code'" in sql else (
+                    "pytorch/pytorch" if "'pytorch/pytorch'" in sql else None)
+                if hit:
+                    return [{"canonical_repo": hit, "total_events": "900", "stars": "400",
+                             "prs": "200", "issues": "100", "forks": "50", "releases": "5", "pushes": "145",
+                             "unique_actors": "300", "recent_90d": "300", "prior_90d": "200"}], 1.0, 1.0, 9
+                return [], 1.0, 1.0, 9  # wrong-case / unknown spelling matches nothing
+            return [], 1.0, 1.0, 1
+
+        app.ch._execute = fake_execute  # type: ignore[method-assign]
+        return app, calls
+
+    def test_custom_repo_case_insensitive_resolution_and_zero_event_error(self) -> None:
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        with tempfile.TemporaryDirectory() as tmp:
+            app, calls = self._app_with_fake_clickhouse(tmp)
+            res = app.inspect_custom_repo("Anthropics/Claude-Code", scene_id="ai-ecosystem")
+            self.assertEqual(res["entity"]["repo_name"], "anthropics/claude-code")
+            self.assertEqual(res["entity"]["metrics"]["total_events"], 900)
+            self.assertTrue(any("lower(repo_name) =" in c for c in calls))
+
+            from server import RepoNotFoundError
+
+            with self.assertRaises(RepoNotFoundError) as ctx:
+                app.inspect_custom_repo("Nobody/Nothing-Here", scene_id="ai-ecosystem")
+            self.assertIn("No GitHub activity", str(ctx.exception))
+
+            # Over HTTP: 404 with a machine-readable code the UI can show
+            handler_cls = make_handler(app)
+
+            def post(body: dict) -> tuple[int, dict]:
+                raw = json.dumps(body).encode("utf-8")
+                head = (f"POST /api/entity/custom HTTP/1.1\r\nHost: x\r\nConnection: close\r\n"
+                        f"Content-Type: application/json\r\nContent-Length: {len(raw)}\r\n\r\n").encode()
+                sock = _FakeSocket(head + raw)
+                handler_cls(sock, ("127.0.0.1", 1), _DummyServer())
+                resp = http.client.HTTPResponse(_FakeSocket(sock.raw_response()))
+                resp.begin()
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+
+            st, err = post({"repo_name": "Nobody/Nothing-Here"})
+            self.assertEqual(st, 404)
+            self.assertEqual(err["code"], "repo_not_found")
+            st, ok = post({"repo_name": "ANTHROPICS/claude-code"})
+            self.assertEqual(st, 200)
+            self.assertEqual(ok["entity"]["repo_name"], "anthropics/claude-code")
+            app.cache.close()
+
+    def test_transient_clickhouse_failure_is_not_reported_as_zero_events(self) -> None:
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        with tempfile.TemporaryDirectory() as tmp:
+            app, _ = self._app_with_fake_clickhouse(tmp)
+            orig = app.ch._execute
+
+            def flaky(sql: str, timeout: int = 25):
+                if "lower(repo_name) =" in sql:
+                    raise TimeoutError("boom")
+                return orig(sql, timeout)
+
+            app.ch._execute = flaky  # type: ignore[method-assign]
+            with self.assertRaises(ConnectionError):
+                app.inspect_custom_repo("Anthropics/Claude-Code", scene_id="ai-ecosystem")
+            app.cache.close()
+
+    def test_scene_repos_resolve_case_insensitively_without_clickhouse_lookup(self) -> None:
+        import ratelimit
+
+        ratelimit.LIMITER.reset()
+        with tempfile.TemporaryDirectory() as tmp:
+            app, calls = self._app_with_fake_clickhouse(tmp)
+            res = app.inspect_custom_repo("PyTorch/PyTorch", scene_id="ai-ecosystem")
+            self.assertEqual(res["entity"]["repo_name"], "pytorch/pytorch")
+            self.assertFalse(any("lower(repo_name) =" in c for c in calls))
+            app.cache.close()
 
 
 class TestCacheStoreConcurrency(unittest.TestCase):

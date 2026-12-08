@@ -25,7 +25,18 @@ from typing import Any
 
 import ratelimit
 from cache_store import ASSETS_DIR, CacheStore, DATAWORLD_DIR, DEFAULT_DB_PATH, load_dotenv
-from clickhouse_client import ClickHouseClient, WINDOW_LABEL, validate_repo_name
+from clickhouse_client import (
+    ClickHouseClient,
+    DATASET_END_DATE,
+    HISTORY_START_DATE,
+    PRIOR_90D_START,
+    RECENT_90D_START,
+    WINDOW_365D_START,
+    WINDOW_LABEL,
+    assess_months,
+    enrich_history_with_share,
+    validate_repo_name,
+)
 from espresso_client import EspressoClient
 from scenes import ISO_SLOTS, ROOT_WORLDS, all_unique_repos, SCENES, THEMES, find_entity_meta, get_scene_spec, resolve_scene_id
 from tavily_client import TavilyClient
@@ -48,13 +59,40 @@ class RepoNotFoundError(LookupError):
 
 
 def _growth_tier(growth_ratio: float) -> str:
-    if growth_ratio >= 0.15:
+    """Tier from platform-relative growth (share-of-GitHub-activity change)."""
+    if growth_ratio >= 0.20:
         return "surging"
-    if growth_ratio >= 0.03:
+    if growth_ratio >= 0.05:
         return "growing"
-    if growth_ratio >= -0.05:
+    if growth_ratio >= -0.15:
         return "steady"
     return "cooling"
+
+
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _span_label(start_iso: str, end_iso: str) -> str:
+    sy, sm, ey, em = int(start_iso[:4]), int(start_iso[5:7]), int(end_iso[:4]), int(end_iso[5:7])
+    if sy == ey:
+        return f"{_MONTHS[sm - 1]}–{_MONTHS[em - 1]} {ey}"
+    return f"{_MONTHS[sm - 1]} {sy}–{_MONTHS[em - 1]} {ey}"
+
+
+def _prior_end_iso() -> str:
+    y, m = int(RECENT_90D_START[:4]), int(RECENT_90D_START[5:7]) - 1
+    if m == 0:
+        y, m = y - 1, 12
+    return f"{y:04d}-{m:02d}-01"
+
+
+def window_labels() -> dict[str, str]:
+    return {
+        "recent": _span_label(RECENT_90D_START, DATASET_END_DATE),
+        "prior": _span_label(PRIOR_90D_START, _prior_end_iso()),
+        "year": _span_label(WINDOW_365D_START, DATASET_END_DATE),
+        "history": _span_label(HISTORY_START_DATE, DATASET_END_DATE),
+    }
 
 
 def _compute_proportions(metrics_list: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -78,13 +116,19 @@ def _compute_proportions(metrics_list: list[dict[str, Any]]) -> dict[str, dict[s
         height_scale = round(0.76 + norm * 0.48, 3)  # 0.76x .. 1.24x
         activity_score = int(round(20 + norm * 80))
         pulse_duration_s = round(3.6 - norm * 2.4, 2)  # 3.6s (calm) .. 1.2s (high-energy)
-        growth = float(m.get("growth_ratio", 0.0))
+        raw_growth = float(m.get("growth_ratio", 0.0))
+        # Headline growth is relative to the platform (share-of-activity change); raw growth is
+        # kept alongside because the playground copy of github.events shrinks over time.
+        growth = float(m.get("relative_growth", raw_growth))
         out[m["repo_name"]] = {
             "height_scale": height_scale,
             "activity_score": activity_score,
             "pulse_duration_s": pulse_duration_s,
             "growth_tier": _growth_tier(growth),
             "growth_pct": round(growth * 100.0, 1),
+            "raw_growth_pct": round(raw_growth * 100.0, 1),
+            "platform_growth_pct": round(float(m.get("platform_growth", 0.0)) * 100.0, 1),
+            "share_ppm": float(m.get("share_ppm", 0.0)),
             "rank": rank_map.get(m["repo_name"], 1),
             "share_pct": round((int(m.get("total_events", 0)) / total_scene) * 100.0, 1),
         }
@@ -150,18 +194,21 @@ class DataWorldApp:
         repos = [e["repo_name"] for e in spec["entities"]]
 
         with ThreadPoolExecutor(max_workers=8) as pool:
+            f_platform = pool.submit(self.ch.get_platform_baseline, force_refresh)
             f_metrics = pool.submit(self.ch.get_scene_metrics, repos, force_refresh)
             f_roads = pool.submit(self.ch.get_shared_contributor_roads, repos, canonical_id, force_refresh)
             f_histories = {
                 r: pool.submit(self.ch.get_repo_monthly_history, r, force_refresh)
                 for r in repos
             }
+            platform_res = f_platform.result()
             metrics_res = f_metrics.result()
             roads_res = f_roads.result()
+            platform_rows = platform_res["data"]
             monthly_totals: dict[str, list[dict[str, Any]]] = {}
             month_set: set[str] = set()
             for r, fut in f_histories.items():
-                rows = fut.result().get("data") or []
+                rows = enrich_history_with_share(fut.result().get("data") or [], platform_rows)
                 compact = [
                     {
                         "month": str(row["month"])[:10],
@@ -169,6 +216,7 @@ class DataWorldApp:
                         "stars": int(row.get("stars", 0)),
                         "prs": int(row.get("prs", 0)),
                         "actors": int(row.get("actors", 0)),
+                        "share_ppm": float(row.get("share_ppm", 0.0)),
                     }
                     for row in rows
                 ]
@@ -239,6 +287,16 @@ class DataWorldApp:
                 "source": roads_res["source"],
                 "rows": len(roads_out),
             },
+            {
+                "scene_id": spec["id"],
+                "label": "Platform Baseline · all of GitHub, per month",
+                "sql": platform_res["sql"],
+                "elapsed_ms": platform_res["elapsed_ms"],
+                "server_ms": platform_res.get("server_ms", 0.0),
+                "rows_read": platform_res.get("rows_read", 0),
+                "source": platform_res["source"],
+                "rows": len(platform_rows),
+            },
         ]
 
         return {
@@ -251,12 +309,17 @@ class DataWorldApp:
                 "parent_repo": spec["parent_repo"],
                 "breadcrumbs": spec["breadcrumbs"],
                 "window_label": WINDOW_LABEL,
+                "window": window_labels(),
+                "platform_growth_pct": round(
+                    float(next(iter(metrics_by_repo.values()), {}).get("platform_growth", 0.0)) * 100.0, 1
+                ),
             },
             "theme": THEMES[theme_key],
             "entities": entities_out,
             "roads": roads_out,
             "monthly_totals": monthly_totals,
             "timeline_months": timeline_months,
+            "platform": self._platform_summary(platform_rows),
             "queries": queries,
             "summary": {
                 "total_events": sum(int(e["metrics"].get("total_events", 0)) for e in entities_out),
@@ -268,12 +331,39 @@ class DataWorldApp:
             },
         }
 
+    @staticmethod
+    def _platform_summary(platform_rows: list[dict[str, Any]]) -> dict[str, Any]:
+        verdict = assess_months(platform_rows) if platform_rows else {}
+        in_window = [m for m in sorted(verdict) if HISTORY_START_DATE[:7] <= m <= DATASET_END_DATE[:7]]
+        return {
+            "window": {
+                "history_start": HISTORY_START_DATE,
+                "end": DATASET_END_DATE,
+                "recent_start": RECENT_90D_START,
+                "prior_start": PRIOR_90D_START,
+                "year_start": WINDOW_365D_START,
+            },
+            "monthly": [
+                {"month": str(r["month"])[:10], "events": int(r["total"]), "complete": verdict.get(str(r["month"])[:7], {}).get("complete", False)}
+                for r in platform_rows
+                if str(r["month"])[:7] <= DATASET_END_DATE[:7]
+            ],
+            "months_complete_in_window": all(verdict[m]["complete"] for m in in_window) if in_window else None,
+            "note": (
+                "The ClickHouse playground copy of github.events thins out after early 2025 and is still being "
+                "backfilled, so raw event counts fall for almost every repo. Growth is therefore shown as the change "
+                "in a repo's share of platform-wide activity (stars, PRs, issues, forks, releases); raw counts are "
+                "kept for reference."
+            ),
+        }
+
     def get_entity_history(self, repo_name: str, force_refresh: bool = False) -> dict[str, Any]:
         canonical = validate_repo_name(repo_name)
         res = self.ch.get_repo_monthly_history(canonical, force_refresh=force_refresh)
+        platform_rows = self.ch.get_platform_baseline()["data"]
         return {
             "repo_name": canonical,
-            "history": res["data"],
+            "history": enrich_history_with_share(res["data"], platform_rows),
             "query": {
                 "scene_id": canonical,
                 "label": f"Monthly History · {canonical}",
@@ -294,7 +384,16 @@ class DataWorldApp:
         existing_repos: list[str] | None = None,
         slot_index: int = 6,
     ) -> dict[str, Any]:
-        canonical = validate_repo_name(repo_name)
+        requested = validate_repo_name(repo_name)
+        # Scene repos match case-insensitively for free; anything else is resolved against ClickHouse.
+        canonical = next((r for r in all_unique_repos() if r.lower() == requested.lower()), None)
+        if canonical is None:
+            canonical = self.ch.resolve_repo_name(requested)
+        if canonical is None:
+            raise RepoNotFoundError(
+                f"No GitHub activity found for {requested} between {WINDOW_365D_START[:7]} and "
+                f"{DATASET_END_DATE[:7]}. Check the owner/repo spelling, or the repo may be too new or too quiet."
+            )
         theme_key = theme if theme in THEMES else "city"
         canonical_scene = resolve_scene_id(scene_id)
         spec = get_scene_spec(canonical_scene)
@@ -315,6 +414,10 @@ class DataWorldApp:
             r_res = f_roads.result()
 
         metrics_row = m_res["data"][0] if m_res["data"] else {"repo_name": canonical, "total_events": 0}
+        if int(metrics_row.get("total_events", 0)) == 0 and m_res.get("source") != "fallback":
+            raise RepoNotFoundError(
+                f"{canonical} has 0 events between {WINDOW_365D_START[:7]} and {DATASET_END_DATE[:7]}."
+            )
         meta = find_entity_meta(canonical)
         lm_slot = meta["landmark_slot"]
         iso_pos = ISO_SLOTS[slot_index % len(ISO_SLOTS)]
@@ -328,8 +431,11 @@ class DataWorldApp:
         # Compute reasonable proportion against typical scene range
         lv = math.log10(max(int(metrics_row.get("total_events", 0)), 10) + 1)
         norm = max(0.0, min(1.0, (lv - 3.5) / 2.2))
-        growth = float(metrics_row.get("growth_ratio", 0.0))
+        growth = float(metrics_row.get("relative_growth", metrics_row.get("growth_ratio", 0.0)))
         visual = {
+            "raw_growth_pct": round(float(metrics_row.get("growth_ratio", 0.0)) * 100.0, 1),
+            "platform_growth_pct": round(float(metrics_row.get("platform_growth", 0.0)) * 100.0, 1),
+            "share_ppm": float(metrics_row.get("share_ppm", 0.0)),
             "height_scale": round(0.76 + norm * 0.46, 3),
             "activity_score": int(round(20 + norm * 80)),
             "pulse_duration_s": round(3.6 - norm * 2.4, 2),
@@ -504,6 +610,8 @@ def make_handler(app: DataWorldApp) -> type[BaseHTTPRequestHandler]:
                 self.wfile.write(raw)
             elif isinstance(exc, RepoNotFoundError):
                 self._send_json({"error": str(exc), "code": "repo_not_found"}, status=HTTPStatus.NOT_FOUND)
+            elif isinstance(exc, (ConnectionError, TimeoutError)):
+                self._send_json({"error": str(exc), "code": "upstream_unavailable"}, status=HTTPStatus.SERVICE_UNAVAILABLE)
             elif isinstance(exc, KeyError):
                 self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
             elif isinstance(exc, ValueError):
